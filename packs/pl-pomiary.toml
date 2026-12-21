@@ -1,0 +1,20 @@
+# Polish rules on measuring harmful agents at work, format evidence-pack/0. Informative mapping aid, NOT legal advice.
+# Act: Rozporządzenie Ministra Zdrowia z dnia 2 lutego 2011 r. w sprawie badań i pomiarów czynników szkodliwych dla
+# zdrowia w środowisku pracy (Dz.U. 2011 nr 33 poz. 166). References read from the tekst jednolity Dz.U. 2025 poz. 949
+# (amendments up to Dz.U. 2024 poz. 1110), found through the Sejm ELI API (api.sejm.gov.pl/eli/acts/DU/2011/166) on
+# 2026-12-21. Wording is summarised, not copied.
+schema = "evidence-pack/0"
+id = "pl-pomiary"
+title = "Dz.U. 2011 nr 33 poz. 166: tests and measurements of harmful agents at work"
+status = "draft"
+source = "https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20110330166"
+
+[[clauses]]
+id = "s13.1"
+ref = "§ 13 ust. 1"
+title = "Noise and vibration: tested and measured at least every two years if the last result was above 0.2 to 0.5 NDN, at least once a year if above 0.5 NDN"
+
+[[clauses]]
+id = "s15.1"
+ref = "§ 15 ust. 1"
+title = "Measurements are made by accredited laboratories"

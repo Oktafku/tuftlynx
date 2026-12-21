@@ -1,0 +1,161 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Snoutfox release used to check requirements and evidence. Bump on purpose, never float: keep this PyPI version
+  # and the commit in the `uses:` line of the evidence job on the same release tag.
+  SNOUTFOX_VERSION: 0.1.1
+  CARGO_TERM_COLOR: always
+  PACKS: >-
+    --pack cra --pack packs/pl-ndn.toml --pack packs/pl-bhp.toml
+    --pack packs/pl-pomiary.toml --pack packs/pl-halas.toml --pack packs/eu-noise.toml
+
+# Third-party actions are pinned to a commit, with the release in a comment, and tools to a version: bump on purpose.
+jobs:
+  requirements:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+      - name: snoutfox validate
+        run: uvx "snoutfox@$SNOUTFOX_VERSION" validate --requirements requirements/requirements.csv $PACKS
+
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - name: No evidence carried over from a cached target directory
+        run: rm -rf target/evidence target/nextest target/sbom
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: cargo-nextest@0.9.154,cargo-deny@0.22.3,cargo-cyclonedx@0.5.10
+      - name: Mosquitto for the system tests
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mosquitto
+          sudo systemctl stop mosquitto
+          # Ubuntu's AppArmor profile confines Mosquitto to /etc/mosquitto; the tests start it from temp dirs (rw for its log).
+          if [ -f /etc/apparmor.d/mosquitto ]; then
+            echo '/tmp/** rw,' | sudo tee /etc/apparmor.d/local/mosquitto
+            sudo apparmor_parser -r /etc/apparmor.d/mosquitto
+          fi
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - name: Node core builds for a Cortex-M4F target (no_std, no heap)
+        run: cargo build -p wm-node --lib --target thumbv7em-none-eabihf
+      - run: cargo nextest run --workspace --profile ci
+      - name: SBOMs (WM-VUL-01)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo cyclonedx --format json --describe binaries --all-features
+          mkdir -p target/sbom
+          find crates -name '*.cdx.json' -exec mv {} target/sbom/ \;
+          n=$(ls target/sbom | grep -cE '^(wm-gateway|wm-node-sim)_bin' || true)
+          cargo run -q -p wm-evidence -- put WM-VUL-01 sbom_files "$n" "cargo cyclonedx: wm-gateway and wm-node-sim binaries"
+      - name: cargo deny (WM-VUL-02)
+        if: ${{ !cancelled() }}
+        run: |
+          cargo deny --format json check 2> target/deny.jsonl || true
+          n=$(grep -c '"severity":"error"' target/deny.jsonl || true)
+          cargo run -q -p wm-evidence -- put WM-VUL-02 dependency_findings "$n" "cargo deny check: advisories, bans, licences, sources"
+          cargo deny --offline check
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: evidence-test
+          path: |
+            target/evidence/
+            target/nextest/ci/junit.xml
+            target/sbom/
+
+  load:
+    # WM-PERF-01..03 on the release build: 1000 simulated nodes, two 60 s runs.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          key: release
+      - name: No evidence carried over from a cached target directory
+        run: rm -rf target/evidence target/nextest
+      - uses: taiki-e/install-action@8ec25d6ca4de8cb6c8261af8377a9b9bab4fa112 # v2.91.5
+        with:
+          tool: cargo-nextest@0.9.154
+      - name: Mosquitto for the load runs
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q mosquitto
+          sudo systemctl stop mosquitto
+          # Ubuntu's AppArmor profile confines Mosquitto to /etc/mosquitto; the tests start it from temp dirs (rw for its log).
+          if [ -f /etc/apparmor.d/mosquitto ]; then
+            echo '/tmp/** rw,' | sudo tee /etc/apparmor.d/local/mosquitto
+            sudo apparmor_parser -r /etc/apparmor.d/mosquitto
+          fi
+      - run: cargo nextest run -p wm-gateway --profile load --cargo-profile release
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: evidence-load
+          path: |
+            target/evidence/
+            target/nextest/load/junit.xml
+
+  evidence:
+    needs: [test, load]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: evidence-test
+          path: in/test
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: evidence-load
+          path: in/load
+      - name: Merge measured values into one results file
+        run: |
+          # Copy what exists: a job that failed early leaves gaps, which the report then lists.
+          shopt -s nullglob
+          mkdir -p evidence
+          for f in in/test/evidence/*.json in/load/evidence/*.json; do cp "$f" evidence/; done
+          WM_EVIDENCE_DIR="$PWD/evidence" cargo run -q -p wm-evidence -- \
+            merge --release "${GITHUB_SHA::7}" --commit "$GITHUB_SHA" --out results.json
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: evidence-inputs
+          path: |
+            results.json
+            in/test/sbom/
+      - name: snoutfox check (report in the job summary, fails on any gap)
+        uses: Oktafku/snoutfox@512e91ce030e569bb10b939cb015abece596201c # v0.1.1
+        with:
+          requirements: requirements/requirements.csv
+          results: results.json
+          junit: |
+            in/test/nextest/ci/junit.xml
+            in/load/nextest/load/junit.xml
+          pack: |
+            cra
+            packs/pl-ndn.toml
+            packs/pl-bhp.toml
+            packs/pl-pomiary.toml
+            packs/pl-halas.toml
+            packs/eu-noise.toml

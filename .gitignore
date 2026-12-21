@@ -1,0 +1,7 @@
+/target/
+/reports/
+*.pem
+*.key
+/var/
+*.cdx.json
+/CLAUDE.local.md

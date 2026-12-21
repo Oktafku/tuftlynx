@@ -1,0 +1,25 @@
+# Polish rules on noise and vibration at work, format evidence-pack/0. Informative mapping aid, NOT legal advice.
+# Act: Rozporządzenie Ministra Gospodarki i Pracy z dnia 5 sierpnia 2005 r. w sprawie bezpieczeństwa i higieny pracy
+# przy pracach związanych z narażeniem na hałas lub drgania mechaniczne (Dz.U. 2005 nr 157 poz. 1318). It transposes
+# Directive 2003/10/EC. Read on 2026-12-19 from the Sejm ELI API (api.sejm.gov.pl/eli/acts/DU/2005/1318), which
+# lists no amending acts. Verbatim wording is not copied.
+schema = "evidence-pack/0"
+id = "pl-halas"
+title = "Dz.U. 2005 nr 157 poz. 1318: health and safety at work with noise or vibration"
+status = "draft"
+source = "https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU20051571318"
+
+[[clauses]]
+id = "zal.1.1"
+ref = "Załącznik, pkt 1 ppkt 1"
+title = "Noise: action threshold 80 dB for the daily (8-hour) or weekly noise exposure level"
+
+[[clauses]]
+id = "zal.1.2"
+ref = "Załącznik, pkt 1 ppkt 2"
+title = "Noise: action threshold for the C-weighted peak level is the NDN, 135 dB"
+
+[[clauses]]
+id = "s6.1"
+ref = "§ 6 ust. 1"
+title = "Hearing protection made available above the action thresholds, and its use supervised at the NDN"

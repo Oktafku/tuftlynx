@@ -1,0 +1,5 @@
+[toolchain]
+channel = "1.97"
+components = ["rustfmt", "clippy"]
+# Step 2 microcontroller class (Cortex-M4F); CI builds the node core for it to prove it stays no_std.
+targets = ["thumbv7em-none-eabihf"]

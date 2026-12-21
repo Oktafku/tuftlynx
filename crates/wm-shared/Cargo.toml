@@ -1,0 +1,20 @@
+[package]
+name = "wm-shared"
+description = "Frame format, units and thresholds shared by the workshop monitor node and gateway"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+ed25519-dalek.workspace = true
+postcard.workspace = true
+serde.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true
+wm-evidence.workspace = true
+
+[lints]
+workspace = true

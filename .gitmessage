@@ -1,0 +1,12 @@
+# <type>: <what changes, imperative, max 72 characters>
+#
+# Types: feat, fix, req, docs, test, ci, chore
+# Example: feat: reject frames with a replayed counter
+
+# Why the change is needed and anything a reviewer can't see in the diff.
+# Name the requirement IDs it touches. Wrap at 72 characters.
+
+# Refs: #<issue>
+#
+# Lines starting with # are ignored. Enable this template with:
+#   git config commit.template .gitmessage

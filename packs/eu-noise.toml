@@ -1,0 +1,30 @@
+# EU noise at work directive, format evidence-pack/0. Informative mapping aid, NOT legal advice.
+# Act: Directive 2003/10/EC of the European Parliament and of the Council of 6 February 2003 on the minimum health and
+# safety requirements regarding the exposure of workers to the risks arising from physical agents (noise).
+# References read from the OJ text, 2026-12-18. The Polish transposition of the action values is
+# Dz.U. 2005 nr 157 poz. 1318 (pack pl-halas).
+schema = "evidence-pack/0"
+id = "eu-noise"
+title = "Directive 2003/10/EC: exposure of workers to noise"
+status = "draft"
+source = "https://eur-lex.europa.eu/eli/dir/2003/10/oj"
+
+[[clauses]]
+id = "art3.1a"
+ref = "Article 3(1)(a)"
+title = "Exposure limit values: L_EX,8h 87 dB(A), p_peak 200 Pa (140 dB(C))"
+
+[[clauses]]
+id = "art3.1b"
+ref = "Article 3(1)(b)"
+title = "Upper exposure action values: L_EX,8h 85 dB(A), p_peak 140 Pa (137 dB(C))"
+
+[[clauses]]
+id = "art3.1c"
+ref = "Article 3(1)(c)"
+title = "Lower exposure action values: L_EX,8h 80 dB(A), p_peak 112 Pa (135 dB(C))"
+
+[[clauses]]
+id = "art4"
+ref = "Article 4"
+title = "Determination and assessment of risks: measurements represent personal exposure, by competent services"

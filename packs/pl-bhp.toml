@@ -1,0 +1,47 @@
+# Polish general workplace health and safety rules, format evidence-pack/0. Informative mapping aid, NOT legal advice.
+# Act: Rozporządzenie Ministra Pracy i Polityki Socjalnej z dnia 26 września 1997 r. w sprawie ogólnych przepisów
+# bezpieczeństwa i higieny pracy (Dz.U. 1997 nr 129 poz. 844; tekst jednolity Dz.U. 2003 nr 169 poz. 1650).
+# § 30 checked against the 2003 tekst jednolity (OCR of a scanned copy, 2026-12-18). Amendments checked on
+# 2026-12-18 against the Sejm ELI API (api.sejm.gov.pl/eli/acts/DU/1997/844): Dz.U. 2007 poz. 330, 2008 poz. 690,
+# 2011 poz. 1034 and 2021 poz. 2088 leave § 26, § 27 ust. 1, § 30 and § 32 ust. 1 unchanged. Dz.U. 2026 poz. 927
+# adds § 30a (maximum temperatures) from 2027-01-11.
+schema = "evidence-pack/0"
+id = "pl-bhp"
+title = "Dz.U. 1997 nr 129 poz. 844: general health and safety rules at work"
+status = "draft"
+source = "https://isap.sejm.gov.pl/isap.nsf/DocDetails.xsp?id=WDU19971290844"
+
+[[clauses]]
+id = "s26"
+ref = "§ 26"
+title = "Daylight and electric lighting must meet Polish Standards"
+
+[[clauses]]
+id = "s27.1"
+ref = "§ 27 ust. 1"
+title = "Ratio of mean illuminance between adjacent rooms at most 5:1"
+
+[[clauses]]
+id = "s30"
+ref = "§ 30"
+title = "Minimum temperature in work rooms: 14 °C, or 18 °C for light physical work and offices"
+
+[[clauses]]
+id = "s30a.1"
+ref = "§ 30a ust. 1 (Dz.U. 2026 poz. 927, from 2027-01-11)"
+title = "Work-room temperature at most 35 °C, unless technology rules it out"
+
+[[clauses]]
+id = "s30a.2"
+ref = "§ 30a ust. 2 (Dz.U. 2026 poz. 927, from 2027-01-11)"
+title = "No work while the temperature, because of the weather, is above the ust. 1 threshold"
+
+[[clauses]]
+id = "s30a.3"
+ref = "§ 30a ust. 3 (Dz.U. 2026 poz. 927, from 2027-01-11)"
+title = "Above 28 °C, or 25 °C for heavy physical work, from the weather: employer takes technical or organisational measures"
+
+[[clauses]]
+id = "s32.1"
+ref = "§ 32 ust. 1"
+title = "Air exchange matched to use, heat, humidity and pollutants"

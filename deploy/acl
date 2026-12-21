@@ -1,0 +1,9 @@
+# Topic access. Node user names are their node IDs, so a node can publish only to its own frame topic.
+pattern write wm/frames/%u
+
+user wm-gateway
+topic read wm/frames/+
+topic write wm/alerts/#
+
+user wm-monitor
+topic read wm/alerts/#

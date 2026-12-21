@@ -1,0 +1,18 @@
+[profile.default]
+slow-timeout = { period = "30s", terminate-after = 4 }
+
+[profile.ci]
+fail-fast = false
+# Load tests are named `load_*` and run in their own CI job (profile `load`).
+default-filter = "not test(/^load::/)"
+
+[profile.ci.junit]
+path = "junit.xml"
+
+[profile.load]
+default-filter = "test(/^load::/)"
+test-threads = 1
+slow-timeout = { period = "120s", terminate-after = 2 }
+
+[profile.load.junit]
+path = "junit.xml"

@@ -1,0 +1,36 @@
+[package]
+name = "wm-node"
+description = "Workshop monitor node: no_std core (levels, readings, signed frames, updates) and a PC simulator"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[features]
+# PC simulator: std, MQTT over TLS, simulated sensors. The core never depends on it.
+sim = ["dep:tokio", "dep:rumqttc", "dep:rustls", "dep:rustls-pki-types", "dep:clap", "dep:tracing", "dep:tracing-subscriber", "dep:getrandom", "dep:hex"]
+
+[dependencies]
+wm-shared.workspace = true
+heapless.workspace = true
+libm.workspace = true
+tokio = { workspace = true, optional = true }
+rumqttc = { workspace = true, optional = true }
+rustls = { workspace = true, optional = true }
+rustls-pki-types = { workspace = true, optional = true }
+clap = { workspace = true, optional = true }
+tracing = { workspace = true, optional = true }
+tracing-subscriber = { workspace = true, optional = true }
+getrandom = { version = "0.3", optional = true }
+hex = { workspace = true, optional = true, features = ["std"] }
+
+[dev-dependencies]
+wm-evidence.workspace = true
+
+[[bin]]
+name = "wm-node-sim"
+required-features = ["sim"]
+
+[lints]
+workspace = true
