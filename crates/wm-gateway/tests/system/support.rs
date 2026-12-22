@@ -392,7 +392,9 @@ impl GatewayProcess {
         assert!(sent.success(), "SIGINT to gateway failed");
         let status = child.wait().expect("gateway exit");
         assert!(status.success(), "gateway exit {status}: {}", self.log());
-        wm_gateway::store::read_frames(self.data_dir.path()).expect("frame log")
+        wm_gateway::store::read_frames(self.data_dir.path())
+            .expect("frame log")
+            .frames
     }
 }
 

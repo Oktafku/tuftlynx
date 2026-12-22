@@ -56,7 +56,8 @@ async fn main() -> ExitCode {
         Command::CheckConfig => SiteConfig::load(&cli.data_dir.join(store::SITE))
             .map(|c| tracing::info!(rooms = c.rooms.len(), nodes = c.nodes.len(), "configuration valid"))
             .map_err(|e| e.to_string()),
-        Command::Export => store::export_csv(&cli.data_dir, &mut std::io::stdout().lock()).map_err(|e| e.to_string()),
+        Command::Export => store::export_csv(&cli.data_dir, &mut std::io::stdout().lock(), service::now_ms())
+            .map_err(|e| e.to_string()),
         Command::Erase { yes: false } => Err("erase deletes all data, keys and settings; add --yes to confirm".into()),
         Command::Erase { yes: true } => store::erase(&cli.data_dir, service::now_ms())
             .map(|()| tracing::info!("data directory erased"))

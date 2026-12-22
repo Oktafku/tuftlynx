@@ -50,16 +50,19 @@ pub async fn run(
     let tls = crate::tls::client_config(&data_dir.join(&cfg.gateway.ca_file)).map_err(ServiceError::Tls)?;
 
     let mut gw = Gateway::new(&cfg, now_ms());
-    for rec in store::read_frames(data_dir)? {
-        gw.restore(&rec, now_ms());
+    let past = store::read_frames(data_dir)?;
+    for rec in &past.frames {
+        gw.restore(rec, now_ms());
     }
     let mut log = Store::open(data_dir)?;
     let loaded = SecurityKind::ConfigLoaded {
         rooms: cfg.rooms.len(),
         nodes: cfg.nodes.len(),
     };
-    if let Some(o) = gw.security(loaded, None, now_ms()) {
-        log.record(&o)?;
+    for kind in [loaded].into_iter().chain(past.damage()) {
+        if let Some(o) = gw.security(kind, None, now_ms()) {
+            log.record(&o)?;
+        }
     }
 
     let mut mqtt = MqttOptions::new("wm-gateway", cfg.gateway.broker_host.clone(), cfg.gateway.broker_port);

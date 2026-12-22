@@ -150,6 +150,16 @@ pub enum SecurityKind {
     },
     /// All data and settings were erased.
     DataErased,
+    /// The accepted readings were exported.
+    DataExported {
+        /// Readings in the export.
+        readings: usize,
+    },
+    /// The frame log holds lines that can't be read; their readings are missing from the state and from exports.
+    LogDamaged {
+        /// Unreadable lines.
+        lines: usize,
+    },
 }
 
 impl SecurityKind {
@@ -165,6 +175,8 @@ impl SecurityKind {
             Self::TopicMismatch { .. } => "topic_mismatch",
             Self::ConfigLoaded { .. } => "config_loaded",
             Self::DataErased => "data_erased",
+            Self::DataExported { .. } => "data_exported",
+            Self::LogDamaged { .. } => "log_damaged",
         }
     }
 }
