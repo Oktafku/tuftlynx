@@ -14,6 +14,10 @@ mod wm_vul_03 {
             "no private contact channel"
         );
         assert!(
+            text.contains("info@bugzapper-testing.com"),
+            "no contact for people without a GitHub account"
+        );
+        assert!(
             text.contains("do not open a public issue"),
             "no coordinated disclosure ask"
         );
@@ -68,5 +72,27 @@ mod wm_vul_01 {
     fn other_formats_and_unknown_packages_are_errors() {
         assert!(sbom_gaps(&json!({"components": []}), &metadata(), "app").is_err());
         assert!(sbom_gaps(&sbom(&json!([])), &metadata(), "other").is_err());
+    }
+}
+
+mod wm_sec_16 {
+    use std::path::Path;
+
+    #[test]
+    fn every_crate_takes_the_workspace_ban_on_unsafe_code() {
+        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        let read = |p: &Path| std::fs::read_to_string(p).expect("manifest");
+        assert!(read(&root.join("Cargo.toml")).contains("\nunsafe_code = \"forbid\"\n"));
+        let mut crates = 0;
+        for dir in std::fs::read_dir(root.join("crates")).expect("crates/") {
+            let manifest = dir.expect("crate").path().join("Cargo.toml");
+            assert!(
+                read(&manifest).contains("[lints]\nworkspace = true"),
+                "{} has lints of its own",
+                manifest.display()
+            );
+            crates += 1;
+        }
+        assert!(crates > 0, "no crates found");
     }
 }

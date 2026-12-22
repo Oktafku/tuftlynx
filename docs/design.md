@@ -53,12 +53,12 @@ flowchart LR
 | `wm-node` `sim` feature, `wm-node-sim` binary | Key generation, simulated sensors (normal, loud, cold, stuffy) and an MQTT over TLS client for the PC | WM-SEC-01, WM-SEC-04 |
 | `wm-gateway` core | Verify frames, rate limit, keep room state, raise alerts. No clock or network inside: time is passed in | WM-SEC-01..03, 07..09, 13..15, WM-FUN-05, 08, 09, WM-ALM-* |
 | `wm-gateway::config` | Load and validate the site configuration; room IDs must be plain topic levels (`a-z`, `0-9`, `_`, `-`) | WM-FUN-10 |
-| `wm-gateway::store` | Append-only frame log, security events, alert log, CSV export with the notice line, erase all | WM-FUN-06, WM-FUN-09, WM-SEC-08, WM-SEC-10 |
+| `wm-gateway::store` | Append-only frame log, security events, alert log, CSV export with the notice line, erase all. Counts damaged log lines and records them, exports and erases as security events | WM-FUN-06, WM-FUN-09, WM-SEC-08, WM-SEC-10 |
 | `wm-gateway::service` | Adapter between the broker and the core: subscribes `wm/frames/+`, hands each frame to the core with its topic, ticks the core every 500 ms, publishes alerts to `wm/alerts/<room>`, keeps its broker session so frames queue while it restarts | WM-SEC-04, WM-SEC-15 |
 | `wm-gateway::tls` | TLS 1.3-only client config trusting the site CA alone; aws-lc-rs prefers the hybrid post-quantum key exchange X25519MLKEM768 | WM-SEC-04 |
 | `wm-gateway` binary | `run` (password from `WM_BROKER_PASSWORD`, stops on Ctrl-C), `check-config`, `export`, `erase --yes`; opens no listening socket | WM-SEC-10, WM-SEC-11 |
-| `wm-evidence` | Tests and CI steps write one measured value per requirement to `target/evidence/<ID>.json`; `sbom` fails if an SBOM leaves out a direct dependency; `merge` builds the Snoutfox results file | WM-VUL-01, WM-VUL-02 |
-| `deploy/mosquitto.conf`, `deploy/acl` | Broker with one TLS 1.3 listener, no anonymous access, a password per user and topic access per user (a node writes only `wm/frames/<its id>`); client ID = user name, packets of at most 1 KiB, a byte cap on queued messages, failed logins logged | WM-SEC-04, WM-SEC-11, WM-SEC-12 |
+| `wm-evidence` | Tests and CI steps write one measured value per requirement to `target/evidence/<ID>.json`; `sbom` fails if an SBOM leaves out a direct dependency; `merge` builds the Snoutfox results file | WM-VUL-01, WM-VUL-02, WM-VUL-04 |
+| `deploy/mosquitto.conf`, `deploy/acl` | Broker with one TLS 1.3 listener, no anonymous access, a password per user and topic access per user (a node writes only `wm/frames/<its id>`); client ID = user name, packets of at most 1 KiB, a byte cap on queued messages, failed logins logged | WM-SEC-04, WM-SEC-11, WM-SEC-12, WM-SEC-16 |
 
 ## Seams under test
 
@@ -73,8 +73,8 @@ point D1.
 | 4 | `wm_node::update::verify` | Signature and version checks on update images | Flash writing (step 2) |
 | 5 | `wm_gateway::Gateway` core (frame bytes and time in, accepted readings, alerts and events out) | All security checks and every alarm rule, deterministically | Broker and disk |
 | 6 | `wm_gateway::config::load` | Invalid site configurations are refused | |
-| 7 | `wm_gateway::store` | Restart keeps data; erase removes everything | Disk failures |
-| 8 | System (`crates/wm-gateway/tests/system/`): the shipped `deploy/` broker files, the `wm-gateway` binary and simulated nodes | TLS 1.3 only, one listener, topic access, session binding, packet size limit, failed-login log, end-to-end alarm, latency, throughput and loss with 1000 nodes | Radio links and real hardware (step 2) |
+| 7 | `wm_gateway::store` | Restart keeps data; damaged lines are counted; exports are recorded; erase removes everything | Disk failures |
+| 8 | System (`crates/wm-gateway/tests/system/`): the shipped `deploy/` broker files, the `wm-gateway` binary and simulated nodes | TLS 1.3 only, one listener, topic access, session binding, packet size limit, queue cap, failed-login log, end-to-end alarm, latency, throughput and loss with 1000 nodes | Radio links and real hardware (step 2) |
 
 Seam 5 is the deep module: most behaviour sits behind one small interface, and it needs no mocks because time and
 input are plain values.
@@ -86,8 +86,8 @@ input are plain values.
 - Expected values come from the regulation text or the analytic definitions (A-weighting formula, Pa²·s
   arithmetic), never from the code under test.
 - Property-based tests (proptest) on the frame decoder.
-- Measured requirements: tests write their value with `wm_evidence::record`; CI adds the SBOM and cargo-deny counts
-  with `wm-evidence put`, merges everything with `wm-evidence merge` and runs `snoutfox check` on the results and
+- Measured requirements: tests write their value with `wm_evidence::record`; CI adds the SBOM, cargo-deny and
+  broker-check counts with `wm-evidence put`, merges everything with `wm-evidence merge` and runs `snoutfox check` on the results and
   both JUnit files. The report lands in the job summary and as an artifact.
 - System tests start a real Mosquitto 2.x from the shipped `deploy/` files, changing only the file directory and the
   port, with a throwaway CA made by rcgen. They need `mosquitto`, `mosquitto_passwd` and `openssl` on the machine.

@@ -67,4 +67,4 @@ user.
 - **Advisory**: a guideline or operator-set value is crossed, or a re-measurement looks due. Never a legal limit.
 
 **Security event**: a record of security-relevant activity at the gateway (unknown node, bad signature, replay, rate
-limit, configuration loaded, data erased).
+limit, configuration loaded, data erased, data exported, damaged log lines).
