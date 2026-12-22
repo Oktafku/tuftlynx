@@ -12,8 +12,15 @@ use crate::alert::{Alert, Rule, State};
 use crate::config::SiteConfig;
 use crate::room::RoomState;
 
-/// Frames per second looked at from one node, good or bad (WM-SEC-09).
-pub const RATE_LIMIT_PER_S: u32 = 10;
+/// Frames per second looked at from one node, good or bad, once its burst is used up (WM-SEC-09).
+pub const RATE_LIMIT_PER_S: u64 = 10;
+/// Frames looked at from one node at once (WM-SEC-09). More than the 60 that one minute of the node's normal rate leaves
+/// in the broker queue while the gateway is stopped.
+pub const RATE_BURST: u64 = 100;
+/// Time one frame uses up of a node's allowance, ms.
+const FRAME_COST_MS: u64 = 1000 / RATE_LIMIT_PER_S;
+/// Allowance of a node that has been quiet, ms.
+const FULL_ALLOWANCE_MS: u64 = RATE_BURST * FRAME_COST_MS;
 /// Silence after which a node counts as offline (WM-FUN-08).
 pub const OFFLINE_AFTER_MS: u64 = 5_000;
 /// How far a reading's time or a frame counter may run ahead of the gateway clock, ms (WM-SEC-13).
@@ -127,7 +134,7 @@ pub enum SecurityKind {
         /// Counter in the frame.
         got: u64,
     },
-    /// More than [`RATE_LIMIT_PER_S`] frames in one second; further frames in that second are dropped.
+    /// The node used up its burst of [`RATE_BURST`] frames and sends more than [`RATE_LIMIT_PER_S`]; frame dropped.
     RateLimited,
     /// Reading time or counter more than [`MAX_AHEAD_MS`] ahead of the gateway clock.
     AheadOfClock {
@@ -186,22 +193,24 @@ struct NodeRuntime {
     room: String,
     key: VerifyingKey,
     last_counter: Option<u64>,
-    window_s: u64,
-    window_count: u32,
+    allowance_ms: u64,
+    allowance_at_ms: u64,
     last_seen_ms: u64,
     offline: bool,
 }
 
 impl NodeRuntime {
-    /// Counts one frame and tells whether the node is still within [`RATE_LIMIT_PER_S`] in this second.
+    /// Counts one frame and tells whether the node is within [`RATE_BURST`] and [`RATE_LIMIT_PER_S`]. The allowance
+    /// grows with the gateway clock; a clock set back adds nothing but does not stop later growth.
     fn within_rate(&mut self, now_ms: u64) -> bool {
-        let second = now_ms / 1000;
-        if self.window_s != second {
-            self.window_s = second;
-            self.window_count = 0;
+        let grown = now_ms.saturating_sub(self.allowance_at_ms);
+        self.allowance_ms = self.allowance_ms.saturating_add(grown).min(FULL_ALLOWANCE_MS);
+        self.allowance_at_ms = now_ms;
+        let within = self.allowance_ms >= FRAME_COST_MS;
+        if within {
+            self.allowance_ms -= FRAME_COST_MS;
         }
-        self.window_count = self.window_count.saturating_add(1);
-        self.window_count <= RATE_LIMIT_PER_S
+        within
     }
 }
 
@@ -243,8 +252,8 @@ impl Gateway {
                         room: n.room.clone(),
                         key: n.public_key,
                         last_counter: None,
-                        window_s: 0,
-                        window_count: 0,
+                        allowance_ms: FULL_ALLOWANCE_MS,
+                        allowance_at_ms: now_ms,
                         last_seen_ms: now_ms,
                         offline: false,
                     },

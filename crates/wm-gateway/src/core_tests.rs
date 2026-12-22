@@ -193,31 +193,42 @@ mod wm_sec_08 {
 }
 
 mod wm_sec_09 {
-    use super::{RATE_LIMIT_PER_S, T0, accepted, frame, gw, quiet, security};
-    use crate::core::SecurityKind;
+    use super::{T0, accepted, frame, gw, quiet, security};
+    use crate::core::{Gateway, SecurityKind};
+
+    /// Sends `n` frames of node 1 at `now_ms`, counters from `first`, and returns how many are accepted.
+    fn burst(g: &mut Gateway, first: u64, n: u64, now_ms: u64) -> usize {
+        (first..first + n)
+            .map(|c| accepted(&g.ingest_from("wm/frames/1", &frame(1, c, quiet(T0)), now_ms)))
+            .sum()
+    }
 
     #[test]
-    fn frames_above_the_limit_are_dropped_and_other_nodes_keep_flowing() {
+    fn frames_above_the_burst_are_dropped_and_other_nodes_keep_flowing() {
         let mut g = gw();
-        let mut taken = 0;
-        let mut events = Vec::new();
-        for c in 1..=15 {
-            let out = g.ingest_from("wm/frames/1", &frame(1, c, quiet(T0)), T0 + c);
-            taken += accepted(&out);
-            events.extend(security(&out));
-        }
-        assert_eq!(taken, usize::try_from(RATE_LIMIT_PER_S).unwrap());
-        assert_eq!(events, vec![SecurityKind::RateLimited], "one event per second");
+        assert_eq!(burst(&mut g, 1, 150, T0), 100, "a burst of 100 passes");
         assert_eq!(
-            accepted(&g.ingest_from("wm/frames/2", &frame(2, 1, quiet(T0)), T0 + 20)),
+            accepted(&g.ingest_from("wm/frames/2", &frame(2, 1, quiet(T0)), T0)),
             1,
             "node 2 unaffected"
         );
-        assert_eq!(
-            accepted(&g.ingest_from("wm/frames/1", &frame(1, 16, quiet(T0)), T0 + 1000)),
-            1,
-            "next second resets"
-        );
+    }
+
+    #[test]
+    fn after_a_burst_ten_frames_per_second_pass() {
+        let mut g = gw();
+        burst(&mut g, 1, 150, T0);
+        assert_eq!(burst(&mut g, 200, 50, T0 + 1000), 10);
+        assert_eq!(burst(&mut g, 300, 50, T0 + 3000), 20, "two seconds later");
+        assert_eq!(burst(&mut g, 400, 150, T0 + 60_000), 100, "never more than one burst");
+    }
+
+    #[test]
+    fn a_clock_set_back_does_not_lock_a_node_out() {
+        let mut g = gw();
+        burst(&mut g, 1, 150, T0 + 9000);
+        burst(&mut g, 200, 1, T0);
+        assert_eq!(burst(&mut g, 300, 50, T0 + 1000), 10);
     }
 
     /// A signature check costs far more than a counter. If forged frames reached it, a flood would hold up the queue
@@ -228,11 +239,11 @@ mod wm_sec_09 {
         let mut forged = frame(1, 1, quiet(T0));
         *forged.last_mut().unwrap() ^= 1;
         let mut events = Vec::new();
-        for i in 0..15 {
-            events.extend(security(&g.ingest_from("wm/frames/1", &forged, T0 + i)));
+        for _ in 0..150 {
+            events.extend(security(&g.ingest_from("wm/frames/1", &forged, T0)));
         }
         assert_eq!(events, vec![SecurityKind::BadSignature, SecurityKind::RateLimited]);
-        assert_eq!(g.stats().rejected, 15);
+        assert_eq!(g.stats().rejected, 150);
     }
 }
 
