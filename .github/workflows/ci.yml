@@ -63,8 +63,15 @@ jobs:
           cargo cyclonedx --format json --describe binaries --all-features
           mkdir -p target/sbom
           find crates -name '*.cdx.json' -exec mv {} target/sbom/ \;
-          n=$(ls target/sbom | grep -cE '^(wm-gateway|wm-node-sim)_bin' || true)
-          cargo run -q -p wm-evidence -- put WM-VUL-01 sbom_files "$n" "cargo cyclonedx: wm-gateway and wm-node-sim binaries"
+          cargo metadata --no-deps --format-version 1 > target/metadata.json
+          # Only an SBOM that lists every direct dependency counts; an empty or partial one doesn't.
+          n=0
+          for sbom in wm-gateway:wm-gateway wm-node:wm-node-sim; do
+            if cargo run -q -p wm-evidence -- sbom "${sbom%:*}" "target/sbom/${sbom#*:}_bin.cdx.json" target/metadata.json; then
+              n=$((n + 1))
+            fi
+          done
+          cargo run -q -p wm-evidence -- put WM-VUL-01 sbom_files "$n" "cargo cyclonedx: wm-gateway and wm-node-sim binaries, direct dependencies checked"
       - name: cargo deny (WM-VUL-02)
         if: ${{ !cancelled() }}
         run: |

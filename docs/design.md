@@ -27,7 +27,7 @@ flowchart LR
     end
     subgraph ev["wm-evidence"]
         REC["record: one value<br/>per requirement"]
-        MRG["wm-evidence binary:<br/>put, merge"]
+        MRG["wm-evidence binary:<br/>put, sbom, merge"]
     end
     BRK["Mosquitto<br/>(deploy/: one TLS listener,<br/>passwords, ACL)"]
     DSP --> NC --> FR
@@ -57,7 +57,7 @@ flowchart LR
 | `wm-gateway::service` | Adapter between the broker and the core: subscribes `wm/frames/+`, hands each frame to the core with its topic, ticks the core every 500 ms, publishes alerts to `wm/alerts/<room>`, keeps its broker session so frames queue while it restarts | WM-SEC-04, WM-SEC-15 |
 | `wm-gateway::tls` | TLS 1.3-only client config trusting the site CA alone; aws-lc-rs prefers the hybrid post-quantum key exchange X25519MLKEM768 | WM-SEC-04 |
 | `wm-gateway` binary | `run` (password from `WM_BROKER_PASSWORD`, stops on Ctrl-C), `check-config`, `export`, `erase --yes`; opens no listening socket | WM-SEC-10, WM-SEC-11 |
-| `wm-evidence` | Tests and CI steps write one measured value per requirement to `target/evidence/<ID>.json`; `merge` builds the Snoutfox results file | WM-VUL-01, WM-VUL-02 |
+| `wm-evidence` | Tests and CI steps write one measured value per requirement to `target/evidence/<ID>.json`; `sbom` fails if an SBOM leaves out a direct dependency; `merge` builds the Snoutfox results file | WM-VUL-01, WM-VUL-02 |
 | `deploy/mosquitto.conf`, `deploy/acl` | Broker with one TLS 1.3 listener, no anonymous access, a password per user and topic access per user (a node writes only `wm/frames/<its id>`); client ID = user name, packets of at most 1 KiB, a byte cap on queued messages, failed logins logged | WM-SEC-04, WM-SEC-11, WM-SEC-12 |
 
 ## Seams under test
