@@ -267,3 +267,110 @@ mod broker_access {
         assert_eq!(received, vec!["own".to_owned()], "node 2 reached node 1's topic");
     }
 }
+
+mod wm_sec_16 {
+    use std::time::Duration;
+
+    use rumqttc::{Event, Packet, QoS};
+
+    use crate::support::{Broker, GATEWAY_USER, MONITOR_USER, Pki, connect, drive};
+
+    /// `max_queued_bytes` in the shipped `deploy/mosquitto.conf`.
+    const QUEUE_CAP: usize = 16 * 1024 * 1024;
+
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn a_node_account_can_read_neither_frames_nor_alerts() {
+        let broker = Broker::start(&Pki::new(), [1, 2]);
+        let (spy, mut events) = connect(broker.options("t-spy", "1")).await.unwrap();
+        for filter in ["#", "wm/frames/+", "wm/frames/1", "wm/alerts/#"] {
+            spy.subscribe(filter, QoS::AtLeastOnce).await.unwrap();
+        }
+        let (gateway, lg) = connect(broker.options("t-gw", GATEWAY_USER)).await.unwrap();
+        let (reader, mut alerts) = connect(broker.options("t-reader", MONITOR_USER)).await.unwrap();
+        let (node, ln) = connect(broker.options("t-n2", "2")).await.unwrap();
+        let tasks = [drive(lg), drive(ln)];
+        reader.subscribe("wm/alerts/#", QoS::AtLeastOnce).await.unwrap();
+
+        let mut subscribed = 0;
+        let mut leaked = Vec::new();
+        let mut delivered = false;
+        let _ = tokio::time::timeout(Duration::from_secs(3), async {
+            loop {
+                tokio::select! {
+                    e = events.poll() => match e.expect("spy stays connected") {
+                        Event::Incoming(Packet::SubAck(_)) => {
+                            subscribed += 1;
+                            if subscribed == 4 {
+                                node.publish("wm/frames/2", QoS::AtLeastOnce, false, "frame").await.unwrap();
+                                gateway.publish("wm/alerts/hall", QoS::AtLeastOnce, false, "alert").await.unwrap();
+                            }
+                        }
+                        Event::Incoming(Packet::Publish(p)) => leaked.push(p.topic),
+                        _ => {}
+                    },
+                    e = alerts.poll() => {
+                        delivered |= matches!(e.expect("reader stays connected"), Event::Incoming(Packet::Publish(_)));
+                    }
+                }
+            }
+        })
+        .await;
+        for t in tasks {
+            t.abort();
+        }
+        assert_eq!(subscribed, 4, "every subscription was answered");
+        assert!(
+            delivered,
+            "the alert reached its reader, so the broker was passing messages on"
+        );
+        assert!(leaked.is_empty(), "node 1 received {leaked:?}");
+    }
+
+    /// Queues more than the cap for an absent gateway, then counts what the broker kept.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    async fn the_broker_keeps_at_most_16_mib_for_an_absent_gateway() {
+        const SIZE: usize = 900;
+        const SENT: usize = QUEUE_CAP / SIZE + 2_000;
+        let broker = Broker::start(&Pki::new(), [1]);
+        let session = || {
+            let mut opts = broker.options("wm-gateway", GATEWAY_USER);
+            opts.set_clean_session(false);
+            opts
+        };
+        let (gateway, mut events) = connect(session()).await.unwrap();
+        gateway.subscribe("wm/frames/+", QoS::AtLeastOnce).await.unwrap();
+        while !matches!(events.poll().await.unwrap(), Event::Incoming(Packet::SubAck(_))) {}
+        drop((gateway, events));
+
+        let (node, mut acks) = connect(broker.options("t-n1", "1")).await.unwrap();
+        let publisher = tokio::spawn(async move {
+            for _ in 0..SENT {
+                node.publish("wm/frames/1", QoS::AtLeastOnce, false, vec![0u8; SIZE])
+                    .await
+                    .unwrap();
+            }
+            node
+        });
+        let mut acked = 0;
+        while acked < SENT {
+            if let Event::Incoming(Packet::PubAck(_)) = acks.poll().await.unwrap() {
+                acked += 1;
+            }
+        }
+        publisher.await.unwrap();
+
+        let (_gateway, mut events) = connect(session()).await.unwrap();
+        let mut kept = 0;
+        while let Ok(event) = tokio::time::timeout(Duration::from_secs(2), events.poll()).await {
+            if let Event::Incoming(Packet::Publish(p)) = event.unwrap() {
+                kept += p.payload.len();
+            }
+        }
+        // The broker checks the cap before it adds a message, so the last one may cross it.
+        assert!(kept < QUEUE_CAP + SIZE, "broker kept {kept} bytes");
+        assert!(
+            kept > QUEUE_CAP / 2,
+            "only {kept} bytes kept: the cap was not what stopped the queue"
+        );
+    }
+}

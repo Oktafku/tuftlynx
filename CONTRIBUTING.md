@@ -21,7 +21,8 @@ cargo nextest run --workspace --profile ci
 cargo deny check
 ```
 
-CI runs the same plus the load tests, the SBOM and `snoutfox check` (`.github/workflows/ci.yml`).
+CI runs the same plus the load tests, the SBOMs, a check of the broker for known vulnerabilities and `snoutfox check`
+(`.github/workflows/ci.yml`). It also runs every Monday, to catch advisories published since the last change.
 
 ## How to add or change behaviour
 

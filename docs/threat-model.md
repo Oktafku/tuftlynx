@@ -38,16 +38,17 @@ nobody's protection may depend on an alert arriving, and official measurements s
 | T3 | 2 | Tampering | Old quiet readings replayed during a loud shift | Per-node counter must increase | WM-SEC-03 |
 | T4 | 1 | Information disclosure | Readings sniffed on the network | TLS 1.3, no plaintext listener | WM-SEC-04 |
 | T5 | 1 | Elevation, DoS | Extra open ports widen the attack surface | One TLS listener; gateway opens none | WM-SEC-11 |
-| T6 | 2 | Denial of service | Malformed or oversized frames crash or stall the gateway | Bounded decoder, property-tested; broker refuses packets over 1 KiB and caps queued bytes | WM-SEC-07, WM-SEC-12 |
+| T6 | 2 | Denial of service | Malformed or oversized frames crash or stall the gateway | Bounded decoder, property-tested; broker refuses packets over 1 KiB and caps queued bytes | WM-SEC-07, WM-SEC-12, WM-SEC-16 |
 | T7 | 2 | Denial of service | One node floods the gateway | Per-node rate limit; at most one security event per kind, node and second (residual risk below) | WM-SEC-09, WM-SEC-14 |
 | T8 | 3 | Tampering, elevation | Malicious or old firmware installed | Signed images, version must increase | WM-SEC-05 |
 | T9 | node | Information disclosure | Microphone used to listen to people | Levels only; frame format has no audio field and is at most 128 bytes | WM-SEC-06, WM-PERF-05 |
 | T10 | 2, 4 | Repudiation | Attacks go unnoticed or are blamed on another node | Security event log, on by default; events recorded under the topic's node; failed broker logins logged | WM-SEC-08, WM-SEC-12, WM-SEC-15 |
-| T11 | 4 | Information disclosure | Data left on a gateway that moves site | Erase-all command | WM-SEC-10 |
-| T12 | 5 | Tampering | Vulnerable or malicious dependency | cargo-deny on every change, SBOM, no `unsafe` in our code | WM-VUL-01, WM-VUL-02 |
+| T11 | 4 | Information disclosure | Readings copied out unnoticed, or left on a gateway that moves site | Exports recorded; erase-all command; steps for the broker files (`deploy/README.md`) | WM-SEC-08, WM-SEC-10 |
+| T12 | 5 | Tampering | Vulnerable or malicious dependency | cargo-deny and an OSV check of the broker on every change and weekly; SBOMs | WM-VUL-01, WM-VUL-02, WM-VUL-04 |
 | T13 | all | (process) | Vulnerability reported but not handled | Coordinated disclosure policy | WM-VUL-03 |
 | T14 | 1 | Spoofing, DoS | A node account takes over the gateway's or another node's broker session | Broker uses the user name as client ID | WM-SEC-12 |
 | T15 | 2 | Tampering, DoS | A reading dated in the future freezes a room's state, or a huge counter locks a node out | Reading time and counter bounded by the gateway clock, also when state is rebuilt | WM-SEC-13 |
+| T16 | 1, 2 | Elevation, information disclosure | A taken-over node account or a memory bug is used to reach further | A node account reads no topic; capped broker queue; no `unsafe` in our code | WM-SEC-16 |
 
 ## Residual risk
 

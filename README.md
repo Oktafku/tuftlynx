@@ -49,7 +49,8 @@ for Snoutfox). The MQTT broker is Mosquitto, run next to the gateway with the co
 ## Run it
 
 Needs Rust (the toolchain in `rust-toolchain.toml` installs itself), Mosquitto 2.x and OpenSSL. Step-by-step set-up
-of a broker, a gateway and simulated nodes on one Linux machine: [`deploy/README.md`](deploy/README.md).
+of a broker, a gateway and simulated nodes on one Linux machine: [`deploy/README.md`](deploy/README.md). Intended use,
+known risks, updates and erasing: [`docs/user-information.md`](docs/user-information.md).
 
 ```bash
 cargo run -p wm-node --features sim --bin wm-node-sim -- keygen --out node-1.key
@@ -72,7 +73,7 @@ cargo deny check
 
 ## Requirements and evidence
 
-[`requirements/requirements.csv`](requirements/requirements.csv) holds 46 requirements in four groups, each with its
+[`requirements/requirements.csv`](requirements/requirements.csv) holds 48 requirements in four groups, each with its
 reason and source:
 
 | Group | IDs | Source |
@@ -104,6 +105,8 @@ uvx snoutfox@0.1.1 validate --requirements requirements/requirements.csv \
 | `deploy/` | Mosquitto configuration, ACL and set-up steps |
 | `requirements/` | Requirements (Snoutfox CSV format) and how to read them |
 | `packs/` | Clause packs for the Polish and EU OSH texts (the CRA pack comes from Snoutfox) |
+| `docs/user-information.md` | For operators: intended use, risks, set-up, updates, erasing, contacts |
+| `docs/releasing.md` | For the maintainer: release steps and the advisory template |
 | `docs/design.md` | Components, seams under test, test strategy |
 | `docs/adr/` | Architecture decision records |
 | `docs/threat-model.md` | Cybersecurity risk assessment that the security requirements come from |

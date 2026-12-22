@@ -2,7 +2,11 @@ name: ci
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
+  schedule:
+    # Mondays: advisories published since the last change (WM-VUL-02, WM-VUL-04).
+    - cron: "17 5 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -57,6 +61,27 @@ jobs:
       - name: Node core builds for a Cortex-M4F target (no_std, no heap)
         run: cargo build -p wm-node --lib --target thumbv7em-none-eabihf
       - run: cargo nextest run --workspace --profile ci
+      - name: Broker SBOM and known vulnerabilities (WM-VUL-01, WM-VUL-04)
+        if: ${{ !cancelled() }}
+        run: |
+          set -o pipefail
+          . /etc/os-release
+          version=$(dpkg-query -W -f '${Version}' mosquitto)
+          mkdir -p target/sbom
+          jq -n --arg v "$version" --arg os "$VERSION_ID" '{bomFormat: "CycloneDX", specVersion: "1.5", version: 1,
+            components: [{type: "application", name: "mosquitto", version: $v,
+              purl: "pkg:deb/ubuntu/mosquitto@\($v)?distro=ubuntu-\($os)"}]}' > target/sbom/mosquitto.cdx.json
+          osv() { # known vulnerabilities of Mosquitto package $2 in OSV ecosystem $1
+            curl -sSf --retry 3 https://api.osv.dev/v1/query \
+              -d "{\"version\": \"$2\", \"package\": {\"name\": \"mosquitto\", \"ecosystem\": \"$1\"}}" |
+              jq -r '.vulns // [] | .[].id'
+          }
+          # A package known to be vulnerable must show up, or a zero below would mean nothing.
+          osv Ubuntu:Pro:24.04:LTS 2.0.18-1build3 | grep -x UBUNTU-CVE-2024-8376
+          # Ubuntu lists community packages such as Mosquitto under its Pro ecosystem.
+          found=$(osv "Ubuntu:Pro:$VERSION_ID:LTS" "$version")
+          echo "mosquitto $version: ${found:-no known vulnerabilities}"
+          cargo run -q -p wm-evidence -- put WM-VUL-04 broker_findings "$(grep -c . <<< "$found" || true)" "OSV: mosquitto $version, Ubuntu $VERSION_ID"
       - name: SBOMs (WM-VUL-01)
         if: ${{ !cancelled() }}
         run: |
@@ -66,18 +91,19 @@ jobs:
           cargo metadata --no-deps --format-version 1 > target/metadata.json
           # Only an SBOM that lists every direct dependency counts; an empty or partial one doesn't.
           n=0
+          if jq -e '.components[0].version | length > 0' target/sbom/mosquitto.cdx.json; then n=1; fi
           for sbom in wm-gateway:wm-gateway wm-node:wm-node-sim; do
             if cargo run -q -p wm-evidence -- sbom "${sbom%:*}" "target/sbom/${sbom#*:}_bin.cdx.json" target/metadata.json; then
               n=$((n + 1))
             fi
           done
-          cargo run -q -p wm-evidence -- put WM-VUL-01 sbom_files "$n" "cargo cyclonedx: wm-gateway and wm-node-sim binaries, direct dependencies checked"
+          cargo run -q -p wm-evidence -- put WM-VUL-01 sbom_files "$n" "cargo cyclonedx: wm-gateway and wm-node-sim binaries, direct dependencies checked; dpkg: mosquitto"
       - name: cargo deny (WM-VUL-02)
         if: ${{ !cancelled() }}
         run: |
           cargo deny --format json check 2> target/deny.jsonl || true
           n=$(grep -c '"severity":"error"' target/deny.jsonl || true)
-          cargo run -q -p wm-evidence -- put WM-VUL-02 dependency_findings "$n" "cargo deny check: advisories, bans, licences, sources"
+          cargo run -q -p wm-evidence -- put WM-VUL-02 dependency_findings "$n" "cargo deny check: advisories, bans, licences, sources; $(grep -c '{ id = ' deny.toml) advisories excepted in deny.toml"
           cargo deny --offline check
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
