@@ -5,7 +5,9 @@ For the maintainer. A release is a version tag on `main` with the evidence from 
 1. Set `version` in `Cargo.toml` (`[workspace.package]`), run `cargo check` to update `Cargo.lock`, and merge that
    through a pull request. The first release, 0.1.0, needs no change.
 2. Read `docs/user-information.md`, `docs/open-points.md` and the residual risk in `docs/threat-model.md` against the
-   code. A known exploitable vulnerability stops the release.
+   code. A known exploitable vulnerability stops the release, unless the maintainer has accepted it for
+   this version and the threat model says why, based on severity, exploitability, impact and the risk in use. Cost or
+   lack of time is not a reason.
 3. Tag the merge commit:
 
    ```bash

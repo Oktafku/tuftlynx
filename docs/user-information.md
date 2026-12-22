@@ -31,8 +31,10 @@ security events, and no path for audio. The full list with reasons is in
 
 - **The broker port is reachable from the internet or an office network.** Keep it on a network of its own and limit
   login attempts ([`deploy/README.md`](../deploy/README.md)).
-- **Someone relies on the alerts for safety.** A flood from one node account can still make the broker drop other
-  nodes' frames (threat model, residual risk).
+- **Someone relies on the alerts for safety.** While the gateway is stopped or restarting, a flood from one
+  node account can make the broker drop other nodes' frames (threat model, residual risk).
+- **The gateway is stopped for more than about 10 seconds.** Some readings from that time can be lost, even without an
+  attack.
 - **A copied node key or password.** Whoever has both can send readings as that node. Replace them if in doubt.
 - **An old broker.** Versions up to 2.0.18 have a known memory flaw; the set-up steps say which to use.
 - **Someone can reach the machine itself.** Readings, keys and settings are stored unencrypted.
