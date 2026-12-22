@@ -27,3 +27,46 @@ mod wm_vul_03 {
         assert!(text.contains("advisory"), "no advisory after the fix");
     }
 }
+
+mod wm_vul_01 {
+    use serde_json::{Value, json};
+    use wm_evidence::sbom_gaps;
+
+    /// `cargo metadata` for a package with two direct dependencies and one used only by its tests.
+    fn metadata() -> Value {
+        json!({"packages": [{"name": "app", "dependencies": [
+            {"name": "alpha", "kind": null},
+            {"name": "beta", "kind": null},
+            {"name": "test-helper", "kind": "dev"},
+        ]}]})
+    }
+
+    fn sbom(components: &Value) -> Value {
+        json!({"bomFormat": "CycloneDX", "components": components})
+    }
+
+    #[test]
+    fn sbom_with_every_direct_dependency_has_no_gaps() {
+        let sbom = sbom(&json!([{"name": "alpha"}, {"name": "beta"}, {"name": "indirect"}]));
+        assert_eq!(sbom_gaps(&sbom, &metadata(), "app"), Ok(vec![]));
+    }
+
+    #[test]
+    fn empty_sbom_misses_every_direct_dependency() {
+        let gaps = Ok(vec!["alpha".to_owned(), "beta".to_owned()]);
+        assert_eq!(sbom_gaps(&sbom(&json!([])), &metadata(), "app"), gaps);
+        assert_eq!(sbom_gaps(&json!({"bomFormat": "CycloneDX"}), &metadata(), "app"), gaps);
+    }
+
+    #[test]
+    fn missing_direct_dependency_is_named() {
+        let sbom = sbom(&json!([{"name": "alpha"}]));
+        assert_eq!(sbom_gaps(&sbom, &metadata(), "app"), Ok(vec!["beta".to_owned()]));
+    }
+
+    #[test]
+    fn other_formats_and_unknown_packages_are_errors() {
+        assert!(sbom_gaps(&json!({"components": []}), &metadata(), "app").is_err());
+        assert!(sbom_gaps(&sbom(&json!([])), &metadata(), "other").is_err());
+    }
+}

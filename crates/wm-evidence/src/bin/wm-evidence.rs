@@ -1,8 +1,10 @@
 //! `wm-evidence merge --release R [--commit C] --out results.json`: joins the recorded values into one Snoutfox
 //! results file. `wm-evidence put REQ METRIC VALUE SOURCE`: records a value measured outside the tests (CI steps).
+//! `wm-evidence sbom PACKAGE SBOM METADATA`: fails if the SBOM leaves out a direct dependency of the package.
 #![expect(clippy::print_stderr, reason = "a CLI reports its errors on stderr")]
 
 use std::fs;
+use std::path::Path;
 use std::process::ExitCode;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -14,7 +16,12 @@ fn main() -> ExitCode {
             .parse::<f64>()
             .map_err(|e| format!("value: {e}"))
             .and_then(|v| wm_evidence::record(&args[1], &args[2], v, &args[4]).map_err(|e| e.to_string())),
-        _ => Err("usage: wm-evidence merge --release R [--commit C] --out FILE | put REQ METRIC VALUE SOURCE".into()),
+        Some("sbom") if args.len() == 4 => sbom(&args[1], &args[2], &args[3]),
+        _ => Err(
+            "usage: wm-evidence merge --release R [--commit C] --out FILE | put REQ METRIC VALUE SOURCE \
+             | sbom PACKAGE SBOM METADATA"
+                .into(),
+        ),
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,
@@ -32,6 +39,20 @@ fn flag<'a>(args: &'a [String], name: &str) -> Option<&'a str> {
         .map(String::as_str)
 }
 
+fn read_json(path: &Path) -> Result<serde_json::Value, String> {
+    let text = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    serde_json::from_str(&text).map_err(|e| format!("{}: {e}", path.display()))
+}
+
+fn sbom(package: &str, sbom: &str, metadata: &str) -> Result<(), String> {
+    let gaps = wm_evidence::sbom_gaps(&read_json(Path::new(sbom))?, &read_json(Path::new(metadata))?, package)?;
+    if gaps.is_empty() {
+        Ok(())
+    } else {
+        Err(format!("{sbom} does not list {}", gaps.join(", ")))
+    }
+}
+
 fn merge(args: &[String]) -> Result<(), String> {
     let release = flag(args, "--release").ok_or("--release is required")?;
     let out = flag(args, "--out").ok_or("--out is required")?;
@@ -45,9 +66,7 @@ fn merge(args: &[String]) -> Result<(), String> {
     paths.sort();
     let mut results = Vec::new();
     for p in &paths {
-        let text = fs::read_to_string(p).map_err(|e| format!("{}: {e}", p.display()))?;
-        let item: serde_json::Value = serde_json::from_str(&text).map_err(|e| format!("{}: {e}", p.display()))?;
-        results.push(item);
+        results.push(read_json(p)?);
     }
     let mut doc = serde_json::json!({
         "schema": "evidence-results/0",
