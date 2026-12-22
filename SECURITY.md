@@ -11,9 +11,9 @@ reproduce it, and the commit or release you tested.
 ## What happens next
 
 - We aim to send an acknowledgement within 5 working days.
-- We confirm or reject the finding, agree a fix date with you, and keep you posted.
-- Once a fix is released we publish an advisory describing the vulnerability, its impact and the fix, and credit you
-  unless you prefer otherwise.
+- We aim to confirm or reject the finding, tell you when we expect a fix if we plan one, and keep you posted.
+- When we release a fix, we intend to publish an advisory describing the vulnerability, its impact and the fix, and
+  credit you unless you prefer otherwise.
 
 ## Supported versions
 

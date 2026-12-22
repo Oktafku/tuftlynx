@@ -68,4 +68,4 @@ deleting does not cover.
 
 Every CI run produces CycloneDX SBOMs for the gateway, the node simulator and the Mosquitto package the tests ran
 against, in the `evidence-inputs` artifact of the [CI run](https://github.com/Oktafku/tuftlynx/actions/workflows/ci.yml).
-Releases carry them as attached files.
+When a release is published, they are attached to it.
