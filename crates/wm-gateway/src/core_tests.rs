@@ -202,22 +202,37 @@ mod wm_sec_09 {
         let mut taken = 0;
         let mut events = Vec::new();
         for c in 1..=15 {
-            let out = g.ingest(&frame(1, c, quiet(T0)), T0 + c);
+            let out = g.ingest_from("wm/frames/1", &frame(1, c, quiet(T0)), T0 + c);
             taken += accepted(&out);
             events.extend(security(&out));
         }
         assert_eq!(taken, usize::try_from(RATE_LIMIT_PER_S).unwrap());
         assert_eq!(events, vec![SecurityKind::RateLimited], "one event per second");
         assert_eq!(
-            accepted(&g.ingest(&frame(2, 1, quiet(T0)), T0 + 20)),
+            accepted(&g.ingest_from("wm/frames/2", &frame(2, 1, quiet(T0)), T0 + 20)),
             1,
             "node 2 unaffected"
         );
         assert_eq!(
-            accepted(&g.ingest(&frame(1, 16, quiet(T0)), T0 + 1000)),
+            accepted(&g.ingest_from("wm/frames/1", &frame(1, 16, quiet(T0)), T0 + 1000)),
             1,
             "next second resets"
         );
+    }
+
+    /// A signature check costs far more than a counter. If forged frames reached it, a flood would hold up the queue
+    /// that all nodes share.
+    #[test]
+    fn frames_above_the_limit_are_dropped_before_their_signature_is_checked() {
+        let mut g = gw();
+        let mut forged = frame(1, 1, quiet(T0));
+        *forged.last_mut().unwrap() ^= 1;
+        let mut events = Vec::new();
+        for i in 0..15 {
+            events.extend(security(&g.ingest_from("wm/frames/1", &forged, T0 + i)));
+        }
+        assert_eq!(events, vec![SecurityKind::BadSignature, SecurityKind::RateLimited]);
+        assert_eq!(g.stats().rejected, 15);
     }
 }
 

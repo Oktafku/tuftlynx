@@ -18,7 +18,7 @@ flowchart LR
         SIM["sim (feature): simulated sensors,<br/>MQTT client"]
     end
     subgraph gw["wm-gateway"]
-        CORE["Gateway core (no I/O):<br/>registry, verify, rate limit,<br/>room state, alerts"]
+        CORE["Gateway core (no I/O):<br/>registry, rate limit, verify,<br/>room state, alerts"]
         CFG["config: site TOML"]
         ST["store: frame log,<br/>security events, export, erase"]
         SVC["service: MQTT over TLS in,<br/>alerts out, logs"]
@@ -51,7 +51,7 @@ flowchart LR
 | `wm-node::Node` | Turn sensor input into one reading per second; keep 600 readings while offline; sign frames | WM-FUN-01, WM-FUN-07, WM-SEC-01, WM-PERF-04 |
 | `wm-node::update` | Accept only signed, newer firmware images | WM-SEC-05 |
 | `wm-node` `sim` feature, `wm-node-sim` binary | Key generation, simulated sensors (normal, loud, cold, stuffy) and an MQTT over TLS client for the PC | WM-SEC-01, WM-SEC-04 |
-| `wm-gateway` core | Verify frames, rate limit, keep room state, raise alerts. No clock or network inside: time is passed in | WM-SEC-01..03, 07..09, 13..15, WM-FUN-05, 08, 09, WM-ALM-* |
+| `wm-gateway` core | Rate limit, verify frames, keep room state, raise alerts. No clock or network inside: time is passed in | WM-SEC-01..03, 07..09, 13..15, WM-FUN-05, 08, 09, WM-ALM-* |
 | `wm-gateway::config` | Load and validate the site configuration; room IDs must be plain topic levels (`a-z`, `0-9`, `_`, `-`) | WM-FUN-10 |
 | `wm-gateway::store` | Append-only frame log, security events, alert log, CSV export with the notice line, erase all. Counts damaged log lines and records them, exports and erases as security events | WM-FUN-06, WM-FUN-09, WM-SEC-08, WM-SEC-10 |
 | `wm-gateway::service` | Adapter between the broker and the core: subscribes `wm/frames/+`, hands each frame to the core with its topic, ticks the core every 500 ms, publishes alerts to `wm/alerts/<room>`, keeps its broker session so frames queue while it restarts | WM-SEC-04, WM-SEC-15 |
@@ -74,7 +74,7 @@ point D1.
 | 5 | `wm_gateway::Gateway` core (frame bytes and time in, accepted readings, alerts and events out) | All security checks and every alarm rule, deterministically | Broker and disk |
 | 6 | `wm_gateway::config::load` | Invalid site configurations are refused | |
 | 7 | `wm_gateway::store` | Restart keeps data; damaged lines are counted; exports are recorded; erase removes everything | Disk failures |
-| 8 | System (`crates/wm-gateway/tests/system/`): the shipped `deploy/` broker files, the `wm-gateway` binary and simulated nodes | TLS 1.3 only, one listener, topic access, session binding, packet size limit, queue cap, failed-login log, end-to-end alarm, latency, throughput and loss with 1000 nodes | Radio links and real hardware (step 2) |
+| 8 | System (`crates/wm-gateway/tests/system/`): the shipped `deploy/` broker files, the `wm-gateway` binary and simulated nodes | TLS 1.3 only, one listener, topic access, session binding, packet size limit, queue cap, a flood from one node account, failed-login log, end-to-end alarm, latency, throughput and loss with 1000 nodes | Radio links and real hardware (step 2) |
 
 Seam 5 is the deep module: most behaviour sits behind one small interface, and it needs no mocks because time and
 input are plain values.
@@ -102,8 +102,9 @@ input are plain values.
 2. Each second the node builds a reading, stores it in a 600-slot ring buffer and, when the link is up, sends the
    oldest buffered readings as signed frames (QoS 1) to `wm/frames/<node-id>`. The broker lets a node write only to
    its own topic.
-3. The gateway checks: node ID matches the topic, known node, valid signature, reading time and counter at most
-   10 s ahead of the gateway clock, counter higher than the last one, rate under 10 per second. Rejected frames
+3. The gateway checks: at most 10 frames per second on the node's topic, node ID matches the topic, known node, valid
+   signature, reading time and counter at most 10 s ahead of the gateway clock, counter higher than the last one. The
+   rate limit comes first, so at most 10 frames per second from one node reach the slow signature check. Rejected frames
    become security events, at most one per kind and node each second; a repeated delivery of the last frame is
    dropped quietly. A node whose counter an attacker pushed ahead recovers when it restarts, because the simulator
    seeds its counter from the clock.

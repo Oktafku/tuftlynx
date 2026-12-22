@@ -3,5 +3,6 @@
 
 mod broker;
 mod e2e;
+mod flood;
 mod load;
 mod support;

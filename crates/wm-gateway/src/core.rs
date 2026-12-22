@@ -12,7 +12,7 @@ use crate::alert::{Alert, Rule, State};
 use crate::config::SiteConfig;
 use crate::room::RoomState;
 
-/// Frames per second accepted from one node (WM-SEC-09).
+/// Frames per second looked at from one node, good or bad (WM-SEC-09).
 pub const RATE_LIMIT_PER_S: u32 = 10;
 /// Silence after which a node counts as offline (WM-FUN-08).
 pub const OFFLINE_AFTER_MS: u64 = 5_000;
@@ -192,6 +192,19 @@ struct NodeRuntime {
     offline: bool,
 }
 
+impl NodeRuntime {
+    /// Counts one frame and tells whether the node is still within [`RATE_LIMIT_PER_S`] in this second.
+    fn within_rate(&mut self, now_ms: u64) -> bool {
+        let second = now_ms / 1000;
+        if self.window_s != second {
+            self.window_s = second;
+            self.window_count = 0;
+        }
+        self.window_count = self.window_count.saturating_add(1);
+        self.window_count <= RATE_LIMIT_PER_S
+    }
+}
+
 /// Counters for monitoring and the load tests.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct Stats {
@@ -276,7 +289,7 @@ impl Gateway {
         }))
     }
 
-    /// Handles one frame received at `now_ms`.
+    /// Handles one frame received at `now_ms`, without the checks that need its topic: rate limit and sender.
     pub fn ingest(&mut self, bytes: &[u8], now_ms: u64) -> Vec<Output> {
         let mut out = Vec::new();
         match self.check(bytes, now_ms) {
@@ -309,10 +322,22 @@ impl Gateway {
     /// Handles one frame received on `topic` at `now_ms`. The broker lets a node user write only to its own frame
     /// topic, so a frame whose node ID differs from the topic's is refused and recorded under the topic's node
     /// (WM-SEC-15).
+    ///
+    /// The rate limit comes first (WM-SEC-09): checking signatures on a flood would be slower than the flood, and the
+    /// broker queue that all nodes share would overflow.
     pub fn ingest_from(&mut self, topic: &str, bytes: &[u8], now_ms: u64) -> Vec<Output> {
         let sender = topic
             .strip_prefix(FRAME_TOPIC_PREFIX)
             .and_then(|id| id.parse::<u32>().ok());
+        if let Some(rt) = sender.and_then(|id| self.nodes.get_mut(&id))
+            && !rt.within_rate(now_ms)
+        {
+            self.stats.rejected += 1;
+            return self
+                .rejection(SecurityKind::RateLimited, sender, now_ms)
+                .into_iter()
+                .collect();
+        }
         if let Ok(unverified) = UnverifiedFrame::decode(bytes) {
             let claimed = unverified.node_id();
             if sender != Some(claimed) {
@@ -434,18 +459,6 @@ impl Gateway {
                     Some(id),
                 )));
             }
-        }
-        let second = now_ms / 1000;
-        if rt.window_s == second {
-            rt.window_count += 1;
-        } else {
-            rt.window_s = second;
-            rt.window_count = 1;
-        }
-        if rt.window_count > RATE_LIMIT_PER_S {
-            // One event per second and node, not one per dropped frame.
-            let first_drop = rt.window_count == RATE_LIMIT_PER_S + 1;
-            return Err(first_drop.then_some((SecurityKind::RateLimited, Some(id))));
         }
         rt.last_counter = Some(frame.counter);
         Ok((id, rt.room.clone(), frame.counter, frame.reading))

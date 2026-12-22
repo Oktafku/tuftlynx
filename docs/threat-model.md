@@ -39,7 +39,7 @@ nobody's protection may depend on an alert arriving, and official measurements s
 | T4 | 1 | Information disclosure | Readings sniffed on the network | TLS 1.3, no plaintext listener | WM-SEC-04 |
 | T5 | 1 | Elevation, DoS | Extra open ports widen the attack surface | One TLS listener; gateway opens none | WM-SEC-11 |
 | T6 | 2 | Denial of service | Malformed or oversized frames crash or stall the gateway | Bounded decoder, property-tested; broker refuses packets over 1 KiB and caps queued bytes | WM-SEC-07, WM-SEC-12, WM-SEC-16 |
-| T7 | 2 | Denial of service | One node floods the gateway | Per-node rate limit; at most one security event per kind, node and second (residual risk below) | WM-SEC-09, WM-SEC-14 |
+| T7 | 2 | Denial of service | One node floods the gateway | Per-node rate limit, applied before the signature check; at most one security event per kind, node and second (residual risk below) | WM-SEC-09, WM-SEC-14 |
 | T8 | 3 | Tampering, elevation | Malicious or old firmware installed | Signed images, version must increase | WM-SEC-05 |
 | T9 | node | Information disclosure | Microphone used to listen to people | Levels only; frame format has no audio field and is at most 128 bytes | WM-SEC-06, WM-PERF-05 |
 | T10 | 2, 4 | Repudiation | Attacks go unnoticed or are blamed on another node | Security event log, on by default; events recorded under the topic's node; failed broker logins logged | WM-SEC-08, WM-SEC-12, WM-SEC-15 |
@@ -52,10 +52,22 @@ nobody's protection may depend on an alert arriving, and official measurements s
 
 ## Residual risk
 
-One node account can still publish faster than the gateway drains the broker queue that all nodes share, and once the
-queue holds 60 000 messages the broker drops new frames, also other nodes'. Mosquitto has no per-client publish rate
-limit; the gateway's limit (T7) acts only after the queue. Step 2 decides between a broker plugin that limits each
-node and separate gateway sessions (`docs/open-points.md`, D14).
+**One node account can still cost other nodes' readings while the gateway is stopped or restarting** (`open-points.md`,
+D14). All nodes share one broker queue of 60 000 messages, and Mosquitto has no publish rate limit per client. A node
+account that floods the queue while nobody empties it can fill it within seconds, and the broker then drops new frames,
+also other nodes'. Those readings are lost. While the gateway runs, its limit per node acts before the signature check,
+and a test shows that a 20-second flood of forged frames from one account cost another node no
+reading (WM-SEC-09).
+
+We judge what is left as exploitable by someone who holds a node's password and can reach the broker. The impact is
+limited to lost readings: a node's password alone does not get a forged reading accepted. The loss is easy to miss.
+After a restart there may be no node-offline alert for the other nodes; what shows is a gap in the frame log and, if the
+security log is on, rate-limit events for the flooding account. We accept it for step 1, where sensors are simulated and
+nobody's protection may depend on the readings. We do not accept it for real sensors in a workplace: step 2 has to limit
+each node at the broker, with a plugin or with separate gateway sessions.
+
+On 2026-12-22 the maintainer chose to fix the flood on a running gateway first and to accept the rest for step 1. To be
+looked at again when step 2 starts, or when someone reports a worse effect.
 
 ## Out of scope for step 1
 

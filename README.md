@@ -33,7 +33,7 @@ flowchart LR
     F -- "MQTT over TLS 1.3" --> B["Broker<br/>(Mosquitto, TLS listener only)"]
     B --> V
     subgraph G["Gateway (Linux)"]
-        V["Verify: topic, known node,<br/>signature, clock, counter,<br/>rate limit"] --> A["Room state:<br/>exposure sum, averages"]
+        V["Verify: rate limit, topic,<br/>known node, signature,<br/>clock, counter"] --> A["Room state:<br/>exposure sum, averages"]
         A --> R["Alarms and advisories<br/>(indicative)"]
         V --> L["Frame log and<br/>security events"]
     end
