@@ -357,10 +357,17 @@ impl GatewayProcess {
             .expect("write to string");
         }
         std::fs::write(data_dir.path().join(wm_gateway::store::SITE), site).expect("site.toml");
-        let log = std::fs::File::create(data_dir.path().join("gateway.log")).expect("gateway log");
+        let mut gateway = Self { child: None, data_dir };
+        gateway.run();
+        gateway
+    }
+
+    /// Starts the binary on the existing data directory, also after [`Self::interrupt`].
+    pub(crate) fn run(&mut self) {
+        let log = std::fs::File::create(self.data_dir.path().join("gateway.log")).expect("gateway log");
         let child = Command::new(env!("CARGO_BIN_EXE_wm-gateway"))
             .arg("--data-dir")
-            .arg(data_dir.path())
+            .arg(self.data_dir.path())
             .arg("run")
             .env("WM_BROKER_PASSWORD", password(GATEWAY_USER))
             .env("RUST_LOG", "warn")
@@ -368,10 +375,7 @@ impl GatewayProcess {
             .stderr(log)
             .spawn()
             .expect("wm-gateway binary");
-        Self {
-            child: Some(child),
-            data_dir,
-        }
+        self.child = Some(child);
     }
 
     /// Process ID of the gateway.
@@ -386,15 +390,20 @@ impl GatewayProcess {
 
     /// Stops the gateway as Ctrl-C would and returns every frame it logged as accepted.
     pub(crate) fn stop(mut self) -> Vec<Accepted> {
+        self.interrupt();
+        wm_gateway::store::read_frames(self.data_dir.path())
+            .expect("frame log")
+            .frames
+    }
+
+    /// Stops the gateway as Ctrl-C would and keeps its data directory.
+    pub(crate) fn interrupt(&mut self) {
         let mut child = self.child.take().expect("gateway running");
         let pid = child.id().to_string();
         let sent = Command::new("kill").args(["-INT", &pid]).status().expect("kill");
         assert!(sent.success(), "SIGINT to gateway failed");
         let status = child.wait().expect("gateway exit");
         assert!(status.success(), "gateway exit {status}: {}", self.log());
-        wm_gateway::store::read_frames(self.data_dir.path())
-            .expect("frame log")
-            .frames
     }
 }
 

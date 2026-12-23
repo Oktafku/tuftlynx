@@ -102,12 +102,12 @@ input are plain values.
 2. Each second the node builds a reading, stores it in a 600-slot ring buffer and, when the link is up, sends the
    oldest buffered readings as signed frames (QoS 1) to `wm/frames/<node-id>`. The broker lets a node write only to
    its own topic.
-3. The gateway checks: at most 10 frames per second on the node's topic, node ID matches the topic, known node, valid
-   signature, reading time and counter at most 10 s ahead of the gateway clock, counter higher than the last one. The
-   rate limit comes first, so at most 10 frames per second from one node reach the slow signature check. Rejected frames
-   become security events, at most one per kind and node each second; a repeated delivery of the last frame is
-   dropped quietly. A node whose counter an attacker pushed ahead recovers when it restarts, because the simulator
-   seeds its counter from the clock.
+3. The gateway checks: at most 10 frames per second on the node's topic after a burst of up to 100, node ID matches the
+   topic, known node, valid signature, reading time and counter at most 10 s ahead of the gateway clock, counter higher
+   than the last one. The rate limit comes first, so few frames of a flood reach the slow signature check. Rejected
+   frames become security events, at most one per kind and node each second; a repeated delivery of the last frame is
+   dropped quietly. A node whose counter an attacker pushed ahead recovers when it restarts, because the simulator seeds
+   its counter from the clock.
 4. Accepted readings update the room state (exposure sum, 5-minute, 15-minute and 8-hour averages) and are appended
    to the frame log.
 5. When a rule changes state, the gateway publishes an alert to `wm/alerts/<room>` (`wm/alerts/<room a>|<room b>`
