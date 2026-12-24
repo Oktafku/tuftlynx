@@ -48,9 +48,9 @@ To hear about updates, do at least one of these:
 
 - Run `wm-gateway check-update`, for example once a day from a timer. It says whether a newer release exists and
   whether the release notes state a security fix. Exit code 0 means none, 3 means there is one, 1 means it got no
-  answer. It asks GitHub over the internet, so GitHub sees your IP address; it does not send your version or anything
-  about your site. The running gateway never does this by itself. If its network has no internet access, run the same
-  version of the program on another computer.
+  answer. It asks GitHub over the internet, so GitHub sees your IP address and the name of this program; it does not
+  send your version or anything about your site. The running gateway never does this by itself. If its network has no
+  internet access, run the same version of the program on another computer.
 - On the GitHub repository choose **Watch**, **Custom**, and tick releases and security alerts. GitHub then notifies
   you.
 

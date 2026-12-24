@@ -215,6 +215,7 @@ jobs:
           cp -r deploy "$name/"
           cp docs/user-information.md docs/threat-model.md "$name/docs/"
           ./.github/third-party.sh > "$name/THIRD-PARTY.txt"
+          cp "$(rustc --print sysroot)/share/doc/rust/COPYRIGHT-library.html" "$name/RUST-STANDARD-LIBRARY.html"
           tar --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
           "$name/wm-gateway" --version | grep -xF "wm-gateway $version"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -249,6 +250,11 @@ jobs:
           mkdir dist
           cp in/package/*.tar.gz in/evidence-inputs/results.json in/snoutfox-evidence/evidence-*.html dist/
           cp in/evidence-inputs/in/test/sbom/{mosquitto,wm-gateway_bin,wm-node-sim_bin}.cdx.json dist/
+          # Names and email addresses of crate authors are not needed to identify a component.
+          for f in dist/*.cdx.json; do
+            jq 'walk(if type == "object" then del(.author, .authors) else . end)' "$f" > sbom.tmp
+            mv sbom.tmp "$f"
+          done
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: dist/*
