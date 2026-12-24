@@ -42,10 +42,29 @@ security events, and no path for audio. The full list with reasons is in
 ## Support and updates
 
 No support period is promised while this is a proof of concept. Fixes go into `main` and the next release; older
-releases are not patched. Nothing updates itself and nothing tells you that an update exists: to hear about releases and
-security advisories, choose **Watch**, **Custom** on the GitHub repository.
+releases are not patched. Nothing updates itself.
 
-To update: stop the gateway, check out the new release, build it, run `wm-gateway check-config` and start it again.
+To hear about updates, do at least one of these:
+
+- Run `wm-gateway check-update`, for example once a day from a timer. It says whether a newer release exists and
+  whether the release notes state a security fix. Exit code 0 means none, 3 means there is one, 1 means it got no
+  answer. It asks GitHub over the internet, so GitHub sees your IP address and the name of this program; it does not
+  send your version or anything about your site. The running gateway never does this by itself. If its network has no
+  internet access, run the same version of the program on another computer.
+- On the GitHub repository choose **Watch**, **Custom**, and tick releases and security alerts. GitHub then notifies
+  you.
+
+To update:
+
+1. Download `tuftlynx-<version>-x86_64-linux.tar.gz` from the
+   [releases](https://github.com/Oktafku/tuftlynx/releases). It needs Linux with glibc 2.39 or later, such as Ubuntu
+   24.04. On other machines, build the release tag from source.
+2. Check that our CI built it from this repository, with the [GitHub CLI](https://cli.github.com/):
+   `gh attestation verify tuftlynx-<version>-x86_64-linux.tar.gz --repo Oktafku/tuftlynx`. Don't use the file if this
+   fails.
+3. Read the release notes. Then stop the gateway, replace the programs, run `wm-gateway check-config` and start it
+   again.
+
 Your data directory stays as it is. Update Mosquitto through your distribution, separately.
 
 ## Setting it up safely

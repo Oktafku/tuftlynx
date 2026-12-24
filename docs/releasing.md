@@ -1,6 +1,6 @@
 # Releasing
 
-For the maintainer. A release is a version tag on `main` with the evidence from its own CI run attached.
+For the maintainer. A release is a version of `main` with programs, and the evidence from its own CI run attached.
 
 1. Set `version` in `Cargo.toml` (`[workspace.package]`), run `cargo check` to update `Cargo.lock`, and merge that
    through a pull request. The first release, 0.1.0, needs no change.
@@ -8,19 +8,15 @@ For the maintainer. A release is a version tag on `main` with the evidence from 
    code. A known exploitable vulnerability stops the release, unless the maintainer has accepted it for
    this version and the threat model says why, based on severity, exploitability, impact and the risk in use. Cost or
    lack of time is not a reason.
-3. Tag the merge commit:
+3. On GitHub open **Actions**, **ci**, **Run workflow**, on `main`. The run repeats every check. If all pass, it builds
+   the programs, signs their provenance (a public record of file names, hashes and the commit) and drafts a release with
+   the programs, the SBOMs, `results.json` and the Snoutfox report.
+4. Open the draft under **Releases** and replace each TODO in the notes. Keep the line `Security update: yes` or
+   `Security update: no` on a line of its own: `wm-gateway check-update` reads it. Say what changed, what the operator
+   has to do, and link the advisory if there is one.
+5. Publish. GitHub then creates the tag. Publish soon: the draft belongs to the commit of its run.
 
-   ```bash
-   git switch main && git pull
-   git tag -a v0.1.0 -m "Tuftlynx 0.1.0"
-   git push origin v0.1.0
-   ```
-
-4. CI runs on the tag. Wait until it is green, then download the `evidence-inputs` artifact and the Snoutfox report.
-   Artifacts expire; files attached to a release don't.
-5. Draft a GitHub release from the tag and attach the SBOMs, `results.json` and the report. In the notes, say what
-   changed, whether it fixes a vulnerability (link the advisory), what the operator has to do, and that this is a proof
-   of concept with simulated sensors.
+To try the build without a release, run the workflow on a branch: it stops after the archive.
 
 GitHub switches off scheduled workflows in a public repository after 60 days without activity. If the Monday run
 stops, turn it on again under **Actions**.

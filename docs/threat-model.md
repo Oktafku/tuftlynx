@@ -28,6 +28,7 @@ nobody's protection may depend on an alert arriving, and official measurements s
 3. Firmware update images arriving at a node.
 4. Site configuration file and gateway commands (local operator).
 5. Third-party crates and the build pipeline.
+6. The answer of the update check, and downloaded releases.
 
 ## Threats and mitigations
 
@@ -49,6 +50,7 @@ nobody's protection may depend on an alert arriving, and official measurements s
 | T14 | 1 | Spoofing, DoS | A node account takes over the gateway's or another node's broker session | Broker uses the user name as client ID | WM-SEC-12 |
 | T15 | 2 | Tampering, DoS | A reading dated in the future freezes a room's state, or a huge counter locks a node out | Reading time and counter bounded by the gateway clock, also when state is rebuilt | WM-SEC-13 |
 | T16 | 1, 2 | Elevation, information disclosure | A taken-over node account or a memory bug is used to reach further | A node account reads no topic; capped broker queue; no `unsafe` in our code | WM-SEC-16 |
+| T17 | 6 | Tampering, spoofing | A false answer hides an update, or an altered program is passed off as a release | HTTPS to GitHub; the check installs nothing and says when it got no answer; signed build provenance to check a download against (`docs/user-information.md`). Whoever controls the GitHub repository can still publish a bad release | WM-VUL-05 |
 
 ## Residual risk
 
