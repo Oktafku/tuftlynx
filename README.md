@@ -50,7 +50,7 @@ for Snoutfox). The MQTT broker is Mosquitto, run next to the gateway with the co
 
 Needs Rust (the toolchain in `rust-toolchain.toml` installs itself), Mosquitto 2.x and OpenSSL. Step-by-step set-up
 of a broker, a gateway and simulated nodes on one Linux machine: [`deploy/README.md`](deploy/README.md). Intended use,
-known risks, updates and erasing: [`docs/user-information.md`](docs/user-information.md).
+known risks, updates (`wm-gateway check-update`) and erasing: [`docs/user-information.md`](docs/user-information.md).
 
 ```bash
 cargo run -p wm-node --features sim --bin wm-node-sim -- keygen --out node-1.key
@@ -73,7 +73,7 @@ cargo deny check
 
 ## Requirements and evidence
 
-[`requirements/requirements.csv`](requirements/requirements.csv) holds 48 requirements in four groups, each with its
+[`requirements/requirements.csv`](requirements/requirements.csv) holds 49 requirements in four groups, each with its
 reason and source:
 
 | Group | IDs | Source |

@@ -192,3 +192,74 @@ jobs:
             packs/pl-pomiary.toml
             packs/pl-halas.toml
             packs/eu-noise.toml
+
+  # Manual runs only (docs/releasing.md). Built without a cache and without write access; the next job signs and drafts.
+  package:
+    if: github.event_name == 'workflow_dispatch'
+    needs: [requirements, evidence]
+    runs-on: ubuntu-24.04 # The programs need this glibc (2.39) or a later one.
+    outputs:
+      version: ${{ steps.package.outputs.version }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - run: rustup toolchain install
+      - run: cargo build --release --locked -p wm-gateway -p wm-node --features wm-node/sim --bin wm-gateway --bin wm-node-sim
+      - name: Archive with programs, broker files, operator page and licences
+        id: package
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name == "wm-gateway").version')
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          name="tuftlynx-$version-x86_64-linux"
+          mkdir -p "$name/docs" dist
+          cp target/release/{wm-gateway,wm-node-sim} LICENSE NOTICE SECURITY.md "$name/"
+          cp -r deploy "$name/"
+          cp docs/user-information.md docs/threat-model.md "$name/docs/"
+          ./.github/third-party.sh > "$name/THIRD-PARTY.txt"
+          tar --owner=0 --group=0 -czf "dist/$name.tar.gz" "$name"
+          "$name/wm-gateway" --version | grep -xF "wm-gateway $version"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: package
+          path: dist/
+
+  release:
+    if: github.ref == 'refs/heads/main'
+    needs: package
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # draft the release
+      id-token: write # sign the provenance
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: v${{ needs.package.outputs.version }}
+    steps:
+      - name: The version is not released or drafted yet
+        run: |
+          if gh release view "$TAG"; then
+            echo "::error::$TAG exists. Raise the version in Cargo.toml, or delete the draft first."
+            exit 1
+          fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: in
+      - name: Collect the files of the release
+        run: |
+          mkdir dist
+          cp in/package/*.tar.gz in/evidence-inputs/results.json in/snoutfox-evidence/evidence-*.html dist/
+          cp in/evidence-inputs/in/test/sbom/{mosquitto,wm-gateway_bin,wm-node-sim_bin}.cdx.json dist/
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: dist/*
+      - name: Draft the release
+        run: |
+          cat > notes.md <<'EOF'
+          Security update: TODO yes or no
+
+          TODO What changed, what the operator has to do, and a link to the advisory if there is one.
+
+          Proof of concept with simulated sensors, not for production use. How to check the download and update:
+          `docs/user-information.md` in the archive.
+          EOF
+          gh release create "$TAG" --draft --target "$GITHUB_SHA" --title "Tuftlynx ${TAG#v}" --notes-file notes.md dist/*

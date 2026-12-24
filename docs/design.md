@@ -23,7 +23,8 @@ flowchart LR
         ST["store: frame log,<br/>security events, export, erase"]
         SVC["service: MQTT over TLS in,<br/>alerts out, logs"]
         TLS["tls: TLS 1.3 client,<br/>site CA only"]
-        CLI["wm-gateway binary:<br/>run, check-config,<br/>export, erase"]
+        CLI["wm-gateway binary:<br/>run, check-config,<br/>export, erase, check-update"]
+        UPD["update: compares with<br/>the published releases"]
     end
     subgraph ev["wm-evidence"]
         REC["record: one value<br/>per requirement"]
@@ -36,6 +37,7 @@ flowchart LR
     BRK -- "wm/frames/+" --> SVC
     SVC -- "wm/alerts/room" --> BRK
     CLI --> SVC --> CORE --> TH
+    CLI --> UPD -- "HTTPS, on command" --> GH["GitHub releases"]
     SVC --> TLS
     CORE --> FR
     CFG --> CORE
@@ -56,7 +58,8 @@ flowchart LR
 | `wm-gateway::store` | Append-only frame log, security events, alert log, CSV export with the notice line, erase all. Counts damaged log lines and records them, exports and erases as security events | WM-FUN-06, WM-FUN-09, WM-SEC-08, WM-SEC-10 |
 | `wm-gateway::service` | Adapter between the broker and the core: subscribes `wm/frames/+`, hands each frame to the core with its topic, ticks the core every 500 ms, publishes alerts to `wm/alerts/<room>`, keeps its broker session so frames queue while it restarts | WM-SEC-04, WM-SEC-15 |
 | `wm-gateway::tls` | TLS 1.3-only client config trusting the site CA alone; aws-lc-rs prefers the hybrid post-quantum key exchange X25519MLKEM768 | WM-SEC-04 |
-| `wm-gateway` binary | `run` (password from `WM_BROKER_PASSWORD`, stops on Ctrl-C), `check-config`, `export`, `erase --yes`; opens no listening socket | WM-SEC-10, WM-SEC-11 |
+| `wm-gateway::update` | On command only: read the published releases from GitHub, compare versions, read the "Security update" line of the notes. Installs nothing | WM-VUL-05 |
+| `wm-gateway` binary | `run` (password from `WM_BROKER_PASSWORD`, stops on Ctrl-C), `check-config`, `export`, `erase --yes`, `check-update`; opens no listening socket | WM-SEC-10, WM-SEC-11, WM-VUL-05 |
 | `wm-evidence` | Tests and CI steps write one measured value per requirement to `target/evidence/<ID>.json`; `sbom` fails if an SBOM leaves out a direct dependency; `merge` builds the Snoutfox results file | WM-VUL-01, WM-VUL-02, WM-VUL-04 |
 | `deploy/mosquitto.conf`, `deploy/acl` | Broker with one TLS 1.3 listener, no anonymous access, a password per user and topic access per user (a node writes only `wm/frames/<its id>`); client ID = user name, packets of at most 1 KiB, a byte cap on queued messages, failed logins logged | WM-SEC-04, WM-SEC-11, WM-SEC-12, WM-SEC-16 |
 
@@ -75,6 +78,7 @@ point D1.
 | 6 | `wm_gateway::config::load` | Invalid site configurations are refused | |
 | 7 | `wm_gateway::store` | Restart keeps data; damaged lines are counted; exports are recorded; erase removes everything | Disk failures |
 | 8 | System (`crates/wm-gateway/tests/system/`): the shipped `deploy/` broker files, the `wm-gateway` binary and simulated nodes | TLS 1.3 only, one listener, topic access, session binding, packet size limit, queue cap, a flood from one node account, failed-login log, end-to-end alarm, latency, throughput and loss with 1000 nodes | Radio links and real hardware (step 2) |
+| 9 | `wm_gateway::update::find` (installed version and release list in, answer out) | Version order, skipped security releases, unclear notes, error answers | The connection to GitHub |
 
 Seam 5 is the deep module: most behaviour sits behind one small interface, and it needs no mocks because time and
 input are plain values.
