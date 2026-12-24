@@ -89,10 +89,11 @@ Resilience Act is used as a source of security requirements: this proof of conce
 claims no CRA conformity.
 
 CI judges every requirement on every run: the `evidence` job merges the measured values, runs `snoutfox check` on
-them and both JUnit files, and puts the report in the job summary. To check only the requirements file:
+them and both JUnit files, and puts the report in the job summary. On a pull request it also
+comments what changed since the last report from `main`. To check only the requirements file:
 
 ```bash
-uvx snoutfox@0.1.1 validate --requirements requirements/requirements.csv \
+uvx snoutfox@0.2.0 validate --requirements requirements/requirements.csv \
   --pack cra --pack packs/pl-ndn.toml --pack packs/pl-bhp.toml \
   --pack packs/pl-pomiary.toml --pack packs/pl-halas.toml --pack packs/eu-noise.toml
 ```

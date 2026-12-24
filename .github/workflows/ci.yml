@@ -19,7 +19,7 @@ concurrency:
 env:
   # Snoutfox release used to check requirements and evidence. Bump on purpose, never float: keep this PyPI version
   # and the commit in the `uses:` line of the evidence job on the same release tag.
-  SNOUTFOX_VERSION: 0.1.1
+  SNOUTFOX_VERSION: 0.2.0
   CARGO_TERM_COLOR: always
   PACKS: >-
     --pack cra --pack packs/pl-ndn.toml --pack packs/pl-bhp.toml
@@ -151,8 +151,14 @@ jobs:
     needs: [test, load]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read # find the last report from main
+      pull-requests: write # comment what changed against it
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false # this job builds the pull request's code
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
@@ -178,7 +184,7 @@ jobs:
             results.json
             in/test/sbom/
       - name: snoutfox check (report in the job summary, fails on any gap)
-        uses: Oktafku/snoutfox@512e91ce030e569bb10b939cb015abece596201c # v0.1.1
+        uses: Oktafku/snoutfox@225e32acd585c09b37e9826e05024f1ba8e61b7a # v0.2.0
         with:
           requirements: requirements/requirements.csv
           results: results.json

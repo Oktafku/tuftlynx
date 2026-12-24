@@ -92,7 +92,8 @@ input are plain values.
 - Property-based tests (proptest) on the frame decoder.
 - Measured requirements: tests write their value with `wm_evidence::record`; CI adds the SBOM, cargo-deny and
   broker-check counts with `wm-evidence put`, merges everything with `wm-evidence merge` and runs `snoutfox check` on the results and
-  both JUnit files. The report lands in the job summary and as an artifact.
+  both JUnit files. The report lands in the job summary and as an artifact. On a pull request, a comment lists
+  what changed since the last report from `main`; pull requests from forks get it in the job summary only.
 - System tests start a real Mosquitto 2.x from the shipped `deploy/` files, changing only the file directory and the
   port, with a throwaway CA made by rcgen. They need `mosquitto`, `mosquitto_passwd` and `openssl` on the machine.
 - Load tests (seam 8, names under `load::`, nextest profile `load`) run 1000 nodes for 60 s twice, on the release

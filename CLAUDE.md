@@ -35,7 +35,7 @@ cargo fmt --all --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 cargo nextest run --workspace --profile ci          # JUnit XML in target/nextest/ci/junit.xml
 cargo deny check
-uvx snoutfox@0.1.1 validate --requirements requirements/requirements.csv \
+uvx snoutfox@0.2.0 validate --requirements requirements/requirements.csv \
   --pack cra --pack packs/pl-ndn.toml --pack packs/pl-bhp.toml \
   --pack packs/pl-pomiary.toml --pack packs/pl-halas.toml --pack packs/eu-noise.toml
 ```

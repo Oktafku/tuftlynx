@@ -8,7 +8,7 @@ Proof of concept maintained by Bug Zapper. Read `CLAUDE.md` for the house rules;
 rustup show                                  # installs the toolchain from rust-toolchain.toml
 cargo install --locked cargo-nextest cargo-deny cargo-cyclonedx
 sudo apt install mosquitto                   # broker for the system tests (macOS: brew install mosquitto)
-# install uv (https://docs.astral.sh/uv/): `uvx snoutfox@0.1.1` runs the requirement checks
+# install uv (https://docs.astral.sh/uv/): `uvx snoutfox@0.2.0` runs the requirement checks
 git config commit.template .gitmessage       # optional
 ```
 
