@@ -93,7 +93,7 @@ them and both JUnit files, and puts the report in the job summary. On a pull req
 comments what changed since the last report from `main`. To check only the requirements file:
 
 ```bash
-uvx snoutfox@0.3.1 validate --requirements requirements/requirements.csv \
+uvx snoutfox@0.4.0 validate --requirements requirements/requirements.csv \
   --pack cra --pack packs/pl-ndn.toml --pack packs/pl-bhp.toml \
   --pack packs/pl-pomiary.toml --pack packs/pl-halas.toml --pack packs/eu-noise.toml
 ```
