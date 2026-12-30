@@ -93,7 +93,8 @@ input are plain values.
 - Measured requirements: tests write their value with `wm_evidence::record`; CI adds the SBOM and cargo-deny
   counts with `wm-evidence put` and the broker count with `wm-evidence osv`, merges everything with `wm-evidence merge`
   and runs `snoutfox check` on the results and both JUnit files. The report lands in the job summary and as an
-  artifact. On a pull request, a comment lists what changed since the last report from `main`; pull requests from
+  artifact. A second report also has the requirements for the real device (`requirements/step-2.csv`), and its gaps don't
+  fail the job. On a pull request, a comment lists what changed since the last report from `main`; pull requests from
   forks get it in the job summary only.
 - System tests start a real Mosquitto 2.x from the shipped `deploy/` files, changing only the file directory and the
   port, with a throwaway CA made by rcgen. They need `mosquitto`, `mosquitto_passwd` and `openssl` on the machine.

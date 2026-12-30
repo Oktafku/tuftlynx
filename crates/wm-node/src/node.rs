@@ -234,6 +234,9 @@ mod tests {
             run_seconds(&mut n, 0, 650);
             assert_eq!(n.buffered(), BUFFER_READINGS);
             assert_eq!(n.lost_readings(), 50);
+            // The same buffer against the goal for the real device (requirements/step-2.csv).
+            let minutes = f64::from(u32::try_from(n.buffered()).unwrap()) / 60.0;
+            wm_evidence::record("WM-HW-01", "buffer_minutes", minutes, "wm-node node::tests::wm_fun_07").unwrap();
             let first = open(n.frames(Link::Up)[0].as_bytes()).reading.timestamp_ms;
             assert_eq!(first, 50_000, "oldest kept reading is second 50");
         }

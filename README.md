@@ -83,6 +83,9 @@ reason and source:
 | Alarm thresholds | `WM-ALM-*` | Dz.U. 2018 poz. 1286, Dz.U. 1997 nr 129 poz. 844, Dz.U. 2011 nr 33 poz. 166, Dz.U. 2005 nr 157 poz. 1318, Directive 2003/10/EC |
 | Speed and scale | `WM-PERF-*` | Measured design targets (latency, throughput, frame loss, node memory, frame size) |
 
+Three more are for the real device of step 2, which does not exist yet:
+[`requirements/step-2.csv`](requirements/step-2.csv). They are in a second report, so they don't fail CI.
+
 How to read the file: [`requirements/README.md`](requirements/README.md). The clause packs in [`packs/`](packs/) map
 requirements to paragraphs of the Polish and EU texts. **Clause mappings are informative, not legal advice.** The Cyber
 Resilience Act is used as a source of security requirements: this proof of concept is not placed on the market and
