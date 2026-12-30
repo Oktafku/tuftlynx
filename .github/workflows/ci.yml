@@ -181,7 +181,8 @@ jobs:
             WM_EVIDENCE_DIR="$PWD/evidence" cargo run -q -p wm-evidence -- \
               merge --release "${GITHUB_SHA::7}" --commit "$GITHUB_SHA" --out "$1"
           }
-          merge with-step-2.json
+          mkdir with-step-2 # for the second report
+          merge with-step-2/results.json
           rm -f evidence/WM-HW-*.json # for requirements/step-2.csv, which the check below doesn't read
           merge results.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -210,16 +211,16 @@ jobs:
       - name: Second report, with the requirements for step 2 (their gaps don't fail the job)
         if: ${{ !cancelled() }}
         run: |
-          { cat requirements/requirements.csv; tail -n +2 requirements/step-2.csv; } > with-step-2.csv
+          { cat requirements/requirements.csv; tail -n +2 requirements/step-2.csv; } > with-step-2/requirements.csv
           # Exit code 1 means gaps, which are expected here. 2 means a file is wrong, and that still fails.
-          uvx "snoutfox@$SNOUTFOX_VERSION" check --requirements with-step-2.csv --results with-step-2.json \
-            --junit in/test/nextest/ci/junit.xml --junit in/load/nextest/load/junit.xml $PACKS \
-            --report-dir with-step-2 || [ $? -eq 1 ]
+          uvx "snoutfox@$SNOUTFOX_VERSION" check --requirements with-step-2/requirements.csv \
+            --results with-step-2/results.json --junit in/test/nextest/ci/junit.xml \
+            --junit in/load/nextest/load/junit.xml $PACKS --report-dir with-step-2 || [ $? -eq 1 ]
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: ${{ !cancelled() }}
         with:
           name: evidence-with-step-2
-          path: with-step-2* # the report and the two files made for it
+          path: with-step-2/ # the report and the two files made for it
 
   # Manual runs only (docs/releasing.md). Built without a cache and without write access; the next job signs and drafts.
   package:
