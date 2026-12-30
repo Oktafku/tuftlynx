@@ -19,7 +19,7 @@ concurrency:
 env:
   # Snoutfox release used to check requirements and evidence. Bump on purpose, never float: keep this PyPI version
   # and the commit in the `uses:` line of the evidence job on the same release tag.
-  SNOUTFOX_VERSION: 1.0.0
+  SNOUTFOX_VERSION: 1.1.0
   CARGO_TERM_COLOR: always
   PACKS: >-
     --pack cra --pack packs/pl-ndn.toml --pack packs/pl-bhp.toml
@@ -184,7 +184,7 @@ jobs:
             results.json
             in/test/sbom/
       - name: snoutfox check (report in the job summary, fails on any gap)
-        uses: Oktafku/snoutfox@f2ae97b0e0cb78271809a92225b22de265d53a93 # v1.0.0
+        uses: Oktafku/snoutfox@d5447ffbbee5038e7c01effaab7f90b2e07d9cd9 # v1.1.0
         with:
           requirements: requirements/requirements.csv
           results: results.json
