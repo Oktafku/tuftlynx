@@ -75,6 +75,116 @@ mod wm_vul_01 {
     }
 }
 
+mod wm_vul_04 {
+    use std::fs;
+    use std::path::Path;
+    use std::process::Command;
+
+    use serde_json::{Value, json};
+    use wm_evidence::osv_entries;
+
+    /// The reasons file for package version 1.0-1, with a reason for entry A.
+    const REASONS: &str = r#"
+        package_version = "1.0-1"
+        [[entry]]
+        id = "A"
+        reason = "Concerns a part this set-up does not use."
+    "#;
+
+    /// What OSV answers for one list. It leaves out `vulns` when it has none.
+    fn answer(ids: &[&str]) -> Value {
+        if ids.is_empty() {
+            return json!({});
+        }
+        json!({"vulns": ids.iter().map(|id| json!({"id": id, "details": "text"})).collect::<Vec<_>>()})
+    }
+
+    /// The entries without a written reason, which are the ones that count.
+    fn open(lists: &[Value], version: &str, reasons: &str) -> Vec<String> {
+        let entries =
+            osv_entries(&[answer(&["A", "B"])], lists, version, reasons).expect("a list that knows the package");
+        entries
+            .into_iter()
+            .filter(|(_, reason)| reason.is_none())
+            .map(|(id, _)| id)
+            .collect()
+    }
+
+    #[test]
+    fn lists_that_do_not_know_the_package_give_an_error_and_no_zero() {
+        let nothing = [answer(&[]), answer(&[])];
+        assert!(osv_entries(&nothing, &nothing, "1.0-1", REASONS).is_err());
+    }
+
+    #[test]
+    fn a_known_package_without_entries_for_this_version_counts_zero() {
+        assert_eq!(
+            open(&[answer(&[]), answer(&[])], "1.0-1", REASONS),
+            Vec::<String>::new()
+        );
+    }
+
+    #[test]
+    fn entries_of_every_list_count_once() {
+        let lists = [answer(&["B"]), answer(&["B", "C"])];
+        assert_eq!(open(&lists, "1.0-1", REASONS), ["B", "C"]);
+    }
+
+    #[test]
+    fn a_written_reason_counts_only_for_the_package_version_it_names() {
+        let lists = [answer(&["A"])];
+        assert_eq!(open(&lists, "1.0-1", REASONS), Vec::<String>::new());
+        assert_eq!(open(&lists, "1.0-2", REASONS), ["A"]);
+    }
+
+    #[test]
+    fn an_empty_reason_is_no_reason() {
+        let empty = REASONS.replace("Concerns a part this set-up does not use.", " ");
+        assert_eq!(open(&[answer(&["A"])], "1.0-1", &empty), ["A"]);
+    }
+
+    #[test]
+    fn an_answer_with_more_pages_is_an_error() {
+        let first_page = json!({"vulns": [{"id": "A"}], "next_page_token": "x"});
+        assert!(osv_entries(&[answer(&["A"])], &[first_page], "1.0-1", REASONS).is_err());
+    }
+
+    /// Runs `wm-evidence osv` on two lists, the second of which holds `ids`, and returns the evidence it writes.
+    fn evidence(name: &str, ids: &[&str]) -> Value {
+        let dir = Path::new(env!("CARGO_TARGET_TMPDIR")).join(name);
+        fs::create_dir_all(&dir).expect("temp dir");
+        let file = |name: &str, text: String| {
+            fs::write(dir.join(name), text).expect("input file");
+            dir.join(name)
+        };
+        let status = Command::new(env!("CARGO_BIN_EXE_wm-evidence"))
+            .arg("osv")
+            .arg(file("any.json", format!("{}{}", answer(&[]), answer(&["A", "B"]))))
+            .arg(file("this.json", format!("{}{}", answer(&[]), answer(ids))))
+            .arg(file("reasons.toml", REASONS.into()))
+            .args(["1.0-1", "Ubuntu 26.04"])
+            .env("WM_EVIDENCE_DIR", &dir)
+            .status()
+            .expect("wm-evidence runs");
+        assert!(status.success(), "{status}");
+        serde_json::from_str(&fs::read_to_string(dir.join("WM-VUL-04.json")).expect("evidence")).expect("JSON")
+    }
+
+    #[test]
+    fn the_command_records_the_count_and_says_what_it_left_out() {
+        let two = evidence("two", &["A", "B"]);
+        assert_eq!(two["metric"], "broker_findings");
+        assert_eq!(two["value"].to_string(), "1.0");
+        let source = two["source"].as_str().expect("source");
+        assert!(
+            source.starts_with("OSV: mosquitto 1.0-1, Ubuntu 26.04; entries excepted in "),
+            "{source}"
+        );
+        assert!(source.ends_with("reasons.toml: 1"), "{source}");
+        assert_eq!(evidence("one", &["A"])["value"].to_string(), "0.0");
+    }
+}
+
 mod wm_sec_16 {
     use std::path::Path;
 

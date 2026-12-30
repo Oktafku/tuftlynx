@@ -71,17 +71,19 @@ jobs:
           jq -n --arg v "$version" --arg os "$VERSION_ID" '{bomFormat: "CycloneDX", specVersion: "1.5", version: 1,
             components: [{type: "application", name: "mosquitto", version: $v,
               purl: "pkg:deb/ubuntu/mosquitto@\($v)?distro=ubuntu-\($os)"}]}' > target/sbom/mosquitto.cdx.json
-          osv() { # known vulnerabilities of Mosquitto package $2 in OSV ecosystem $1
-            curl -sSf --retry 3 https://api.osv.dev/v1/query \
-              -d "{\"version\": \"$2\", \"package\": {\"name\": \"mosquitto\", \"ecosystem\": \"$1\"}}" |
-              jq -r '.vulns // [] | .[].id'
+          # OSV files an Ubuntu package under the release itself or under Ubuntu Pro. For Mosquitto that differs: Pro for
+          # 24.04, the release itself for 26.04. So ask for both.
+          osv() { # OSV's answers for the Mosquitto package; $1 can narrow them to one version
+            for list in "Ubuntu:$VERSION_ID:LTS" "Ubuntu:Pro:$VERSION_ID:LTS"; do
+              curl -sSf --retry 3 https://api.osv.dev/v1/query \
+                -d "{\"package\": {\"name\": \"mosquitto\", \"ecosystem\": \"$list\"}$1}"
+            done
           }
-          # A package known to be vulnerable must show up, or a zero below would mean nothing.
-          osv Ubuntu:Pro:24.04:LTS 2.0.18-1build3 | grep -x UBUNTU-CVE-2024-8376
-          # Ubuntu lists community packages such as Mosquitto under its Pro ecosystem.
-          found=$(osv "Ubuntu:Pro:$VERSION_ID:LTS" "$version")
-          echo "mosquitto $version: ${found:-no known vulnerabilities}"
-          cargo run -q -p wm-evidence -- put WM-VUL-04 broker_findings "$(grep -c . <<< "$found" || true)" "OSV: mosquitto $version, Ubuntu $VERSION_ID"
+          osv "" > target/osv-any-version.json
+          osv ", \"version\": \"$version\"" > target/osv-this-version.json
+          # Fails if neither list knows the package in any version: a zero from the wrong list would mean nothing.
+          cargo run -q -p wm-evidence -- osv target/osv-any-version.json target/osv-this-version.json \
+            deploy/mosquitto-osv.toml "$version" "Ubuntu $VERSION_ID"
       - name: SBOMs (WM-VUL-01)
         if: ${{ !cancelled() }}
         run: |
@@ -175,8 +177,14 @@ jobs:
           shopt -s nullglob
           mkdir -p evidence
           for f in in/test/evidence/*.json in/load/evidence/*.json; do cp "$f" evidence/; done
-          WM_EVIDENCE_DIR="$PWD/evidence" cargo run -q -p wm-evidence -- \
-            merge --release "${GITHUB_SHA::7}" --commit "$GITHUB_SHA" --out results.json
+          merge() {
+            WM_EVIDENCE_DIR="$PWD/evidence" cargo run -q -p wm-evidence -- \
+              merge --release "${GITHUB_SHA::7}" --commit "$GITHUB_SHA" --out "$1"
+          }
+          mkdir with-step-2 # for the second report
+          merge with-step-2/results.json
+          rm -f evidence/WM-HW-*.json # for requirements/step-2.csv, which the check below doesn't read
+          merge results.json
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: evidence-inputs
@@ -198,6 +206,21 @@ jobs:
             packs/pl-pomiary.toml
             packs/pl-halas.toml
             packs/eu-noise.toml
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        if: ${{ !cancelled() }}
+      - name: Second report, with the requirements for step 2 (their gaps don't fail the job)
+        if: ${{ !cancelled() }}
+        run: |
+          { cat requirements/requirements.csv; tail -n +2 requirements/step-2.csv; } > with-step-2/requirements.csv
+          # Exit code 1 means gaps, which are expected here. 2 means a file is wrong, and that still fails.
+          uvx "snoutfox@$SNOUTFOX_VERSION" check --requirements with-step-2/requirements.csv \
+            --results with-step-2/results.json --junit in/test/nextest/ci/junit.xml \
+            --junit in/load/nextest/load/junit.xml $PACKS --report-dir with-step-2 || [ $? -eq 1 ]
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: evidence-with-step-2
+          path: with-step-2/ # the report and the two files made for it
 
   # Manual runs only (docs/releasing.md). Built without a cache and without write access; the next job signs and drafts.
   package:

@@ -36,7 +36,9 @@ security events, and no path for audio. The full list with reasons is in
 - **The gateway is stopped for more than about a minute.** Some readings from that time can be lost, even without an
   attack.
 - **A copied node key or password.** Whoever has both can send readings as that node. Replace them if in doubt.
-- **An old broker.** Versions up to 2.0.18 have a known memory flaw; the set-up steps say which to use.
+- **An old broker.** Versions up to 2.0.18 have a known memory flaw; the set-up steps say which to use. What the OSV
+  database lists for the version we test with, and why we judge that it does not affect this set-up, is in
+  [`deploy/mosquitto-osv.toml`](../deploy/mosquitto-osv.toml).
 - **Someone can reach the machine itself.** Readings, keys and settings are stored unencrypted.
 
 ## Support and updates
@@ -78,7 +80,8 @@ port, no anonymous access and no default passwords.
 - Adding a node to `site.toml` makes the gateway trust whoever holds that node's key.
 - `security_log = false` in `site.toml` stops the record of rejected frames, exports and damaged log lines.
 - A CSV export is a plain copy outside the gateway's control. The gateway records that it was made, not where it went.
-- Another listener, plugin or bridge in Mosquitto is outside what the tests cover.
+- Another listener, plugin or bridge in Mosquitto is outside what the tests cover, and the reasons in
+  `deploy/mosquitto-osv.toml` don't hold for it.
 
 ## Removing it and your data
 

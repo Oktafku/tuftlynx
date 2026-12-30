@@ -27,6 +27,21 @@
 - **Measured:** a test or CI step writes `{"requirement": "WM-PERF-01", "metric": "alarm_latency_p99_ms", "value":
   ...}` to the results JSON. Snoutfox compares the value with the threshold.
 
+## Requirements for the real device
+
+[`step-2.csv`](step-2.csv) holds the first requirements for step 2, the real device, in the same format (`WM-HW-*`, group
+`hardware`). That device does not exist yet, so none of them is met, and each has the lowest risk score. They were also
+chosen so that the demo shows every result Snoutfox knows:
+
+| ID | Result | Why |
+|---|---|---|
+| `WM-HW-01` | fail | The node keeps 10 minutes of readings, and the goal is 60 |
+| `WM-HW-02` | no result | It has a limit, but there is no board to measure |
+| `WM-HW-03` | untested | It has no limit and no test yet |
+
+CI writes a second report from both files (artifact `evidence-with-step-2`), and its gaps don't fail the run. The check that
+can fail the run, and the report of each release, use `requirements.csv` alone.
+
 ## Sources
 
 | Pack | Act | Paragraphs used |

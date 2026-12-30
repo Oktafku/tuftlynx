@@ -13,7 +13,7 @@ number; resolved points move into the requirements, an ADR or the code, and are 
 | D14 | Per-node publish rate limit at the broker: a node account can fill the gateway's shared queue while the gateway is stopped (accepted for step 1, see the threat model, residual risk). A broker plugin that limits each client, or one gateway session per room group? | The gateway's per-node limit only (WM-SEC-09, WM-SEC-14) |
 | D11 | The simulator starts each node's counter at the Unix time in ms, so a restarted simulator never repeats a counter. A real node in step 2 needs a counter kept in flash (and an ADR) | As built |
 
-## Answered (2026-12-19 to 2026-12-21)
+## Answered (2026-12-19 to 2026-12-30)
 
 - **L3:** time weighting F for L_Amax (WM-ALM-03 rationale).
 - **L5:** 1000 ppm comes from the German Environment Agency's indoor-air guide values for CO2 (WM-ALM-06,
@@ -23,6 +23,8 @@ number; resolved points move into the requirements, an ADR or the code, and are 
 - **D6:** Apache-2.0 (`LICENSE`, `NOTICE`, crate manifests).
 - **D7:** the project is named Tuftlynx (2026-12-21). Crate names (`wm-*`) and requirement IDs (`WM-*`) stay as they are.
 - **D10:** keep the rustls-webpki advisory ignores until rumqttc moves to 0.103 (`deny.toml`).
+- **D15:** what OSV lists for the broker package may stay when a written reason shows that it does not affect this set-up
+  (`deploy/mosquitto-osv.toml`, WM-VUL-04). A new package version needs new reasons.
 - **D1, D2, D3, D5, D9, D12, D13, P2:** as listed in `docs/design.md`, `requirements.csv`, `SECURITY.md`, the code,
   CI and `.claude/skills/SOURCES.md`.
 
