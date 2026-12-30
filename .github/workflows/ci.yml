@@ -71,17 +71,19 @@ jobs:
           jq -n --arg v "$version" --arg os "$VERSION_ID" '{bomFormat: "CycloneDX", specVersion: "1.5", version: 1,
             components: [{type: "application", name: "mosquitto", version: $v,
               purl: "pkg:deb/ubuntu/mosquitto@\($v)?distro=ubuntu-\($os)"}]}' > target/sbom/mosquitto.cdx.json
-          osv() { # known vulnerabilities of Mosquitto package $2 in OSV ecosystem $1
-            curl -sSf --retry 3 https://api.osv.dev/v1/query \
-              -d "{\"version\": \"$2\", \"package\": {\"name\": \"mosquitto\", \"ecosystem\": \"$1\"}}" |
-              jq -r '.vulns // [] | .[].id'
+          # OSV files an Ubuntu package under the release itself or under Ubuntu Pro. For Mosquitto that differs: Pro for
+          # 24.04, the release itself for 26.04. So ask for both.
+          osv() { # OSV's answers for the Mosquitto package; $1 can narrow them to one version
+            for list in "Ubuntu:$VERSION_ID:LTS" "Ubuntu:Pro:$VERSION_ID:LTS"; do
+              curl -sSf --retry 3 https://api.osv.dev/v1/query \
+                -d "{\"package\": {\"name\": \"mosquitto\", \"ecosystem\": \"$list\"}$1}"
+            done
           }
-          # A package known to be vulnerable must show up, or a zero below would mean nothing.
-          osv Ubuntu:Pro:24.04:LTS 2.0.18-1build3 | grep -x UBUNTU-CVE-2024-8376
-          # Ubuntu lists community packages such as Mosquitto under its Pro ecosystem.
-          found=$(osv "Ubuntu:Pro:$VERSION_ID:LTS" "$version")
-          echo "mosquitto $version: ${found:-no known vulnerabilities}"
-          cargo run -q -p wm-evidence -- put WM-VUL-04 broker_findings "$(grep -c . <<< "$found" || true)" "OSV: mosquitto $version, Ubuntu $VERSION_ID"
+          osv "" > target/osv-any-version.json
+          osv ", \"version\": \"$version\"" > target/osv-this-version.json
+          # Fails if neither list knows the package in any version: a zero from the wrong list would mean nothing.
+          cargo run -q -p wm-evidence -- osv target/osv-any-version.json target/osv-this-version.json \
+            deploy/mosquitto-osv.toml "$version" "Ubuntu $VERSION_ID"
       - name: SBOMs (WM-VUL-01)
         if: ${{ !cancelled() }}
         run: |

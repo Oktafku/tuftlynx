@@ -7,9 +7,12 @@ Indicative monitoring only: readings are not accredited measurements.
 2. **Broker.** Install Mosquitto 2.0.21 or later, or a distribution package with the later security fixes backported.
    Versions up to 2.0.18 have a memory flaw that crafted packets can trigger (CVE-2024-8376), and 2.0.21 fixes a leak
    that a logged-in client can cause. Ubuntu 26.04 ships 2.0.22; the 2.0.18 in Ubuntu 24.04 is affected. `mosquitto -h`
-   shows the version. Copy `mosquitto.conf` to `/etc/mosquitto/conf.d/wm.conf`. Put the other
-   files directly in `/etc/mosquitto/`: `acl` as `wm-acl`, the certificates as `wm-ca.pem`, `wm-server.pem` and
-   `wm-server.key`, and a password file `wm-passwd`. Ubuntu 26.04 confines Mosquitto with an AppArmor profile that
+   shows the version. The OSV database has newer entries for the package in Ubuntu 26.04; `mosquitto-osv.toml` says for
+   each why it does not affect this set-up with that package. Don't add a WebSocket listener to 2.1.0, 2.1.1 or 2.1.2:
+   anyone who can reach it can crash the broker (CVE-2026-110486). Copy `mosquitto.conf` to
+   `/etc/mosquitto/conf.d/wm.conf`. Put the other files directly in `/etc/mosquitto/`: `acl` as `wm-acl`, the
+   certificates as `wm-ca.pem`, `wm-server.pem` and `wm-server.key`, and a password file `wm-passwd`. Ubuntu 26.04
+   confines Mosquitto with an AppArmor profile that
    reads only from there (and `conf.d/`, `certs/`, `ca_certificates/`); a subfolder such as `/etc/mosquitto/wm/`
    fails with "Unable to open". Create the password file with
    `mosquitto_passwd -c /etc/mosquitto/wm-passwd wm-gateway` and add one user per node, named by node ID, plus

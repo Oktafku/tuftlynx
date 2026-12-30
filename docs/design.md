@@ -28,7 +28,7 @@ flowchart LR
     end
     subgraph ev["wm-evidence"]
         REC["record: one value<br/>per requirement"]
-        MRG["wm-evidence binary:<br/>put, sbom, merge"]
+        MRG["wm-evidence binary:<br/>put, sbom, osv, merge"]
     end
     BRK["Mosquitto<br/>(deploy/: one TLS listener,<br/>passwords, ACL)"]
     DSP --> NC --> FR
@@ -60,7 +60,7 @@ flowchart LR
 | `wm-gateway::tls` | TLS 1.3-only client config trusting the site CA alone; aws-lc-rs prefers the hybrid post-quantum key exchange X25519MLKEM768 | WM-SEC-04 |
 | `wm-gateway::update` | On command only: read the published releases from GitHub, compare versions, read the "Security update" line of the notes. Installs nothing | WM-VUL-05 |
 | `wm-gateway` binary | `run` (password from `WM_BROKER_PASSWORD`, stops on Ctrl-C), `check-config`, `export`, `erase --yes`, `check-update`; opens no listening socket | WM-SEC-10, WM-SEC-11, WM-VUL-05 |
-| `wm-evidence` | Tests and CI steps write one measured value per requirement to `target/evidence/<ID>.json`; `sbom` fails if an SBOM leaves out a direct dependency; `merge` builds the Snoutfox results file | WM-VUL-01, WM-VUL-02, WM-VUL-04 |
+| `wm-evidence` | Tests and CI steps write one measured value per requirement to `target/evidence/<ID>.json`; `sbom` fails if an SBOM leaves out a direct dependency; `osv` counts what OSV lists for the broker without a reason in `deploy/mosquitto-osv.toml` and fails if OSV does not know the package; `merge` builds the Snoutfox results file | WM-VUL-01, WM-VUL-02, WM-VUL-04 |
 | `deploy/mosquitto.conf`, `deploy/acl` | Broker with one TLS 1.3 listener, no anonymous access, a password per user and topic access per user (a node writes only `wm/frames/<its id>`); client ID = user name, packets of at most 1 KiB, a byte cap on queued messages, failed logins logged | WM-SEC-04, WM-SEC-11, WM-SEC-12, WM-SEC-16 |
 
 ## Seams under test
@@ -90,10 +90,11 @@ input are plain values.
 - Expected values come from the regulation text or the analytic definitions (A-weighting formula, Pa²·s
   arithmetic), never from the code under test.
 - Property-based tests (proptest) on the frame decoder.
-- Measured requirements: tests write their value with `wm_evidence::record`; CI adds the SBOM, cargo-deny and
-  broker-check counts with `wm-evidence put`, merges everything with `wm-evidence merge` and runs `snoutfox check` on the results and
-  both JUnit files. The report lands in the job summary and as an artifact. On a pull request, a comment lists
-  what changed since the last report from `main`; pull requests from forks get it in the job summary only.
+- Measured requirements: tests write their value with `wm_evidence::record`; CI adds the SBOM and cargo-deny
+  counts with `wm-evidence put` and the broker count with `wm-evidence osv`, merges everything with `wm-evidence merge`
+  and runs `snoutfox check` on the results and both JUnit files. The report lands in the job summary and as an
+  artifact. On a pull request, a comment lists what changed since the last report from `main`; pull requests from
+  forks get it in the job summary only.
 - System tests start a real Mosquitto 2.x from the shipped `deploy/` files, changing only the file directory and the
   port, with a throwaway CA made by rcgen. They need `mosquitto`, `mosquitto_passwd` and `openssl` on the machine.
 - Load tests (seam 8, names under `load::`, nextest profile `load`) run 1000 nodes for 60 s twice, on the release

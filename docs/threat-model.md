@@ -45,7 +45,7 @@ nobody's protection may depend on an alert arriving, and official measurements s
 | T9 | node | Information disclosure | Microphone used to listen to people | Levels only; frame format has no audio field and is at most 128 bytes | WM-SEC-06, WM-PERF-05 |
 | T10 | 2, 4 | Repudiation | Attacks go unnoticed or are blamed on another node | Security event log, on by default; events recorded under the topic's node; failed broker logins logged | WM-SEC-08, WM-SEC-12, WM-SEC-15 |
 | T11 | 4 | Information disclosure | Readings copied out unnoticed, or left on a gateway that moves site | Exports recorded; erase-all command; steps for the broker files (`deploy/README.md`) | WM-SEC-08, WM-SEC-10 |
-| T12 | 5 | Tampering | Vulnerable or malicious dependency | cargo-deny and an OSV check of the broker on every change and weekly; SBOMs | WM-VUL-01, WM-VUL-02, WM-VUL-04 |
+| T12 | 5 | Tampering | Vulnerable or malicious dependency | cargo-deny and an OSV check of the broker on every change and weekly, with a written reason for every exception (`deny.toml`, `deploy/mosquitto-osv.toml`); SBOMs | WM-VUL-01, WM-VUL-02, WM-VUL-04 |
 | T13 | all | (process) | Vulnerability reported but not handled | Coordinated disclosure policy | WM-VUL-03 |
 | T14 | 1 | Spoofing, DoS | A node account takes over the gateway's or another node's broker session | Broker uses the user name as client ID | WM-SEC-12 |
 | T15 | 2 | Tampering, DoS | A reading dated in the future freezes a room's state, or a huge counter locks a node out | Reading time and counter bounded by the gateway clock, also when state is rebuilt | WM-SEC-13 |

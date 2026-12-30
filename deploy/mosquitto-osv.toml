@@ -1,0 +1,35 @@
+# What the OSV database (osv.dev) lists for the Mosquitto package the tests run against, and why each entry does not
+# affect this set-up. CI counts an entry without a reason here as a finding (WM-VUL-04).
+#
+# The reasons rest on the entries' own descriptions, the configuration and set-up steps in this folder, the node and
+# gateway programs and the OpenSSL version in Ubuntu 26.04. They count for this package version only. If any of these
+# change, read the reasons again.
+package_version = "2.0.22-5build1" # Ubuntu 26.04
+
+[[entry]]
+id = "UBUNTU-CVE-2026-110486"
+reason = "Concerns WebSocket listeners in Mosquitto 2.1.0 to 2.1.2. The shipped configuration opens none."
+
+[[entry]]
+id = "UBUNTU-CVE-2026-126706"
+reason = "Concerns the tool mosquitto_ctrl in 2.1.0 to 2.1.2. This set-up does not use it."
+
+[[entry]]
+id = "UBUNTU-CVE-2026-126708"
+reason = "Happens with OpenSSL 4.0 or later and its FIPS provider. Ubuntu 26.04 has OpenSSL 3.5."
+
+[[entry]]
+id = "UBUNTU-CVE-2026-126763"
+reason = "Lets a client suppress delayed wills (messages sent for clients that drop out). Node and gateway set no will."
+
+[[entry]]
+id = "UBUNTU-CVE-2026-129149"
+reason = "Concerns the interactive shell of mosquitto_ctrl in 2.1.0 to 2.1.2. This set-up does not use that tool."
+
+[[entry]]
+id = "UBUNTU-CVE-2026-129705"
+reason = "Concerns listeners for the PROXY protocol in 2.1.0 to 2.1.2. The shipped configuration opens none."
+
+[[entry]]
+id = "UBUNTU-CVE-2026-130491"
+reason = "Concerns libmosquitto clients that set a will over 65535 bytes. Node and gateway use rumqttc and set no will."
