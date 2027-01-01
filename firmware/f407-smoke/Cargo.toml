@@ -1,0 +1,39 @@
+# Its own workspace: this crate only builds for the microcontroller, so the host checks at the root leave it out.
+[workspace]
+
+[package]
+name = "wm-f407-smoke"
+description = "Smoke test of the node core on an STM32F407 Discovery board"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.97"
+publish = false
+license = "Apache-2.0"
+repository = "https://github.com/Oktafku/tuftlynx"
+
+[dependencies]
+wm-node = { path = "../../crates/wm-node" }
+wm-shared = { path = "../../crates/wm-shared" }
+cortex-m = { version = "0.7", features = ["critical-section-single-core"] }
+cortex-m-rt = "0.7"
+defmt = "1"
+defmt-rtt = "1"
+embassy-executor = { version = "0.10", features = ["platform-cortex-m", "executor-thread", "defmt"] }
+embassy-stm32 = { version = "0.6", features = ["stm32f407vg", "time-driver-any", "memory-x", "rt", "defmt"] }
+embassy-time = { version = "0.5", features = ["defmt", "defmt-timestamp-uptime-ms", "tick-hz-1_000_000"] }
+panic-probe = { version = "1", features = ["print-defmt"] }
+static_cell = "2"
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+
+[profile.release]
+debug = 2        # names and lines in the log; not stored on the board
+lto = "fat"
+codegen-units = 1
+
+[profile.dev]
+opt-level = 3    # without it the board can't keep up with the microphone

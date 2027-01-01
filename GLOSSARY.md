@@ -30,6 +30,9 @@ Pa²·s equals L_EX,8h 85 dB.
 
 **L_Cpeak**: highest C-weighted instantaneous sound pressure level in an interval.
 
+**PDM**: pulse-density modulation, the stream of single bits a digital microphone sends. The share of ones follows the
+sound pressure.
+
 **Room**: a monitored space with one work type and one or more nodes. Thresholds apply per room.
 
 **Work type**: what a room is used for, which sets its minimum temperature: light physical work and offices (18 °C)

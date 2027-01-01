@@ -60,6 +60,13 @@ jobs:
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - name: Node core builds for a Cortex-M4F target (no_std, no heap)
         run: cargo build -p wm-node --lib --target thumbv7em-none-eabihf
+      - name: Smoke-test firmware (its own workspace) is clean and builds
+        working-directory: firmware/f407-smoke
+        run: |
+          cargo fmt --check
+          cargo clippy --release --locked -- -D warnings
+          cargo build --release --locked
+          cargo deny --config ../../deny.toml check
       - run: cargo nextest run --workspace --profile ci
       - name: Broker SBOM and known vulnerabilities (WM-VUL-01, WM-VUL-04)
         if: ${{ !cancelled() }}
