@@ -106,6 +106,7 @@ uvx snoutfox@1.1.0 validate --requirements requirements/requirements.csv \
 | Path | What |
 |---|---|
 | `crates/` | `wm-shared`, `wm-node`, `wm-gateway` (system and load tests in `tests/system/`), `wm-evidence` |
+| `firmware/f407-smoke/` | Smoke test of the node core on an STM32F407 Discovery board; not the node of step 2 |
 | `deploy/` | Mosquitto configuration, ACL and set-up steps; `mosquitto-osv.toml` says why the OSV entries for the tested broker package don't affect this set-up |
 | `requirements/` | Requirements (Snoutfox CSV format) and how to read them |
 | `packs/` | Clause packs for the Polish and EU OSH texts (the CRA pack comes from Snoutfox) |

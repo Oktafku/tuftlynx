@@ -12,6 +12,7 @@ flowchart LR
         TH["thresholds: limit values<br/>with their sources"]
     end
     subgraph node["wm-node"]
+        PDM["pdm: microphone bits<br/>to samples"]
         DSP["dsp: A and C weighting,<br/>L_Aeq, L_AFmax, L_Cpeak"]
         NC["Node: readings, buffer,<br/>counter, signing"]
         UP["update: signed image,<br/>anti-rollback"]
@@ -31,6 +32,7 @@ flowchart LR
         MRG["wm-evidence binary:<br/>put, sbom, osv, merge"]
     end
     BRK["Mosquitto<br/>(deploy/: one TLS listener,<br/>passwords, ACL)"]
+    PDM --> DSP
     DSP --> NC --> FR
     SIM --> NC
     SIM -- "wm/frames/node-id" --> BRK
@@ -50,9 +52,11 @@ flowchart LR
 | `wm-shared::frame` | Reading and frame types, compact encoding (postcard), Ed25519 sign and verify | WM-SEC-02, WM-SEC-06, WM-SEC-07, WM-PERF-05 |
 | `wm-shared::thresholds` | Every limit value as a named constant with its source in the doc comment | WM-ALM-* |
 | `wm-node::dsp` | Digital A and C weighting at 48 kHz, one-second levels | WM-FUN-02, WM-FUN-03, WM-FUN-04 |
+| `wm-node::pdm` | Microphone bits (PDM, 3.072 MHz) to samples at 48 kHz; sound pressure from the microphone's sensitivity. Not used by the simulator | WM-FUN-02, WM-FUN-03, WM-SEC-06 |
 | `wm-node::Node` | Turn sensor input into one reading per second; keep 600 readings while offline; sign frames | WM-FUN-01, WM-FUN-07, WM-SEC-01, WM-PERF-04 |
 | `wm-node::update` | Accept only signed, newer firmware images | WM-SEC-05 |
 | `wm-node` `sim` feature, `wm-node-sim` binary | Key generation, simulated sensors (normal, loud, cold, stuffy) and an MQTT over TLS client for the PC | WM-SEC-01, WM-SEC-04 |
+| `firmware/f407-smoke` | Runs `pdm`, `dsp` and `Node` on an STM32F407 Discovery board and checks each signed frame on the board. A workspace of its own, outside the releases | none: a feasibility check |
 | `wm-gateway` core | Rate limit, verify frames, keep room state, raise alerts. No clock or network inside: time is passed in | WM-SEC-01..03, 07..09, 13..15, WM-FUN-05, 08, 09, WM-ALM-* |
 | `wm-gateway::config` | Load and validate the site configuration; room IDs must be plain topic levels (`a-z`, `0-9`, `_`, `-`) | WM-FUN-10 |
 | `wm-gateway::store` | Append-only frame log, security events, alert log, CSV export with the notice line, erase all. Counts damaged log lines and records them, exports and erases as security events | WM-FUN-06, WM-FUN-09, WM-SEC-08, WM-SEC-10 |
@@ -79,6 +83,7 @@ point D1.
 | 7 | `wm_gateway::store` | Restart keeps data; damaged lines are counted; exports are recorded; erase removes everything | Disk failures |
 | 8 | System (`crates/wm-gateway/tests/system/`): the shipped `deploy/` broker files, the `wm-gateway` binary and simulated nodes | TLS 1.3 only, one listener, topic access, session binding, packet size limit, queue cap, a flood from one node account, failed-login log, end-to-end alarm, latency, throughput and loss with 1000 nodes | Radio links and real hardware (step 2) |
 | 9 | `wm_gateway::update::find` (installed version and release list in, answer out) | Version order, skipped security releases, unclear notes, error answers | The connection to GitHub |
+| 10 | `wm_node::pdm::PdmDecimator` (microphone bits in, samples out) | Level and frequency response with a computed bit stream, ultrasound folding back, a stuck microphone | The real microphone and its wiring |
 
 Seam 5 is the deep module: most behaviour sits behind one small interface, and it needs no mocks because time and
 input are plain values.
